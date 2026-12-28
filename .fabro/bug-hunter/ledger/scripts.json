@@ -1,0 +1,187 @@
+{
+ "version": 1,
+ "files": {
+  "scripts/copy-songbooks.mjs": {
+   "hash": "61f9cd73fcb32dfb594e97253f33d195b9860cf9",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "main (top level)",
+     "line": 22,
+     "promise": "Header comment: 'rebuilt from scratch each run so a removed or renamed book does not linger'; runs as predev/prebuild so Vite always serves the bundled books.",
+     "input": "songbooks/ contains any entry that passes the endsWith('.sbk') filter but cannot be copied — e.g. a subdirectory named notes.sbk/, or any mid-loop filesystem error.",
+     "actual": "fs.rmSync first destroys the previously published public/songbooks/, then fs.copyFileSync throws an uncaught EISDIR at line 24: the build dies with a raw Node stack trace and the output directory is left empty or partially rebuilt instead of holding the last good publish.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "main",
+     "line": 16,
+     "promise": "'copies every songbooks/*.sbk into public/songbooks/ so Vite serves them', run automatically via predev/prebuild so the served set always matches songbooks/",
+     "input": "A bundled book named with an uppercase extension, e.g. songbooks/My-Song.SBK",
+     "actual": "The filter skips it silently and the script exits 0: the build 'succeeds' but Vite never serves the book, and the only hint is its absence from the copied-files log line",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "main",
+     "line": 16,
+     "promise": "Runs as the predev/prebuild step before Vite; its sibling make-collection.mjs sets the pattern of exiting with short one-line actionable messages via fail()",
+     "input": "The songbooks/ directory is missing (deleted, moved, or not checked out) when npm run dev/build starts",
+     "actual": "readdirSync throws and Node prints a raw ENOENT stack trace instead of a one-line message identifying the missing input; the build still fails, but the output reads like a tool crash",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "scripts/coverage-report.mjs": {
+   "hash": "cae6be8dce9bb922155c188e2c7beccd76b49ce3",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "endlessStatementHits",
+     "line": 88,
+     "promise": "Recover the source position of every statement the source-map step dropped (comments lines 73-78: 'where they start is known'), using the same resolution istanbul-lib-source-maps applies; its get-mapping.js resolves positions with originalPositionTryBoth, which retries with LEAST_UPPER_BOUND when GREATEST_LOWER_BOUND finds nothing.",
+     "input": "A dropped multi-line statement whose generated start lies before the first mapping on its line, e.g. start {line:2,column:0} while the only mapping on generated line 2 sits at column 4 - plain originalPositionFor returned {source:null,line:null} there, so start.line === null and line 89 skips the statement.",
+     "actual": "The library would still have resolved such a start (its tryBoth falls back to LUB), but endlessStatementHits drops the statement from `starts`: its browser hits are never credited to any source statement and it is instead counted in `unplaced`, so executed code silently reports as uncovered and the printed explanation misattributes it.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "creditEndlessStatements",
+     "line": 109,
+     "promise": "Credit the end-to-end hits of source-map-dropped statements back into the e2e totals (comment at lines 98-101), so executed JSX-return blocks never count as uncovered.",
+     "input": "Any run where raw browser coverage keys differ from the post-transform e2e keys: endlessStatementHits keys byFile off raw.files() (compiled/pre-transform names) while creditEndlessStatements looks up hits.get(file) iterating e2e.files() (source-space names).",
+     "actual": "If the key spaces diverge even slightly, hits.get misses for every file, `if (!starts) continue` skips silently, nothing is credited and unplaced stays 0 - the exact failure the function exists to prevent, with no warning anywhere.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "creditEndlessStatements",
+     "line": 115,
+     "promise": "Line 152 prints 'N statements from the browser run could not be mapped to a source position; they count as uncovered.'",
+     "input": "A unit-measured statement inside a file the browser did load but which is absent from the transformed browser coverage - a bundle gap within a loaded module, or position drift between where vitest recorded the statement and where the source-map step placed the browser's version.",
+     "actual": "Such statements are counted in `unplaced` although they were never part of the browser run and were not dropped by the source-map step; the printed explanation misattributes their cause, and their e2e hits sit under a different location key so the e2e per-file figure skews too.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "endlessStatementHits",
+     "line": 91,
+     "promise": "Collect hits of dropped compiled statements keyed by their source start position so creditEndlessStatements can hand them back to the matching source statement (comment at lines 73-78).",
+     "input": "Two distinct dropped compiled statements (ends unmappable) whose starts map to the same source line:column - e.g. nested multi-line JSX return fragments sharing a start position.",
+     "actual": "Their hits are summed under one key ((starts.get(key) ?? 0) + s[id]) and the whole sum is then added to whichever single e2e statement matches that start, over-crediting it and inflating the e2e and combined totals.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "endlessStatementHits",
+     "line": 87,
+     "promise": "Classify exactly the compiled statements the source-map step DROPPED so creditEndlessStatements can hand their hits back (comments lines 73-78, 98-101); the drop test must mirror istanbul-lib-source-maps' rule, which also rejects statements whose start and end resolve to different source files (get-mapping.js lines 142-148).",
+     "input": "A statement whose span crosses two sources in the inputSourceMap, e.g. generated (1,0)-(1,40) where columns 0-29 map to a.ts and column 30 onward to b.ts: getMapping returns null (start.source !== end.source), yet originalPositionFor(end).line is 1.",
+     "actual": "Such statements are classified as mappable, never enter `starts`, their hits are silently lost from the end-to-end figures, and in creditEndlessStatements they fall into `unplaced++` (line 115), inflating the printed 'could not be mapped' count.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "scripts/fetch-soundfont.mjs": {
+   "hash": "9c79623797daf17a9e72bb6f276cff563bdb4ae3",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "top-level skip guard",
+     "line": 75,
+     "promise": "Guard reads process.env.VITE_SOUNDFONT_URL so that 'Production points the player at a hosted copy ... nothing needs to land in public/'.",
+     "input": "A developer configures VITE_SOUNDFONT_URL the standard Vite way, in .env/.env.production, then runs npm run build (predev/prebuild invoke this script via plain node).",
+     "actual": "Plain node never loads .env files (only vite injects them into import.meta.env), so process.env.VITE_SOUNDFONT_URL is undefined: the script downloads ~40 MB into public/soundfont/default.sf3 anyway. Deploys are only saved because .assetsignore excludes the file.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "fallbackToBundled / mkdirSync",
+     "line": 99,
+     "promise": "Line 108 comment: 'Never fail the build over this: a worse-sounding player still works.'",
+     "input": "Disk full or a permissions error on fs.mkdirSync(OUT_DIR) (line 80) or fs.copyFileSync(FALLBACK, TARGET) (line 46), reached when both mirrors fail.",
+     "actual": "Those calls are outside any try/catch (only download() and the mirror loop are guarded), so the script dies with an uncaught exception and exits non-zero, aborting npm predev/prebuild — failing the build over the soundfont, exactly what the comment promises cannot happen.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "download (mirror loop at line 92)",
+     "line": 51,
+     "promise": "Header comment (lines 8-9) and line 108 ('Never fail the build over this: a worse-sounding player still works') promise every download failure ends in the SONiVOX fallback so dev/build always proceed.",
+     "input": "A mirror accepts the TCP connection but sends no response bytes (stalled proxy/captive portal/blackholed socket), or drips body chunks arbitrarily slowly - e.g. ftp.osuosl.org or the HF CDN under network trouble.",
+     "actual": "download() sets no timeout/AbortSignal, and Node 22 fetch has no effective default stall timeout: 'await fetch' and the 'for await (const chunk of response.body)' loop never settle, so the script hangs forever inside predev/prebuild instead of reaching the mirrors' catch or fallbackToBundled - npm run dev / npm run build freeze indefinitely, which is worse than the failure the comment promises cannot happen.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "scripts/make-collection.mjs": {
+   "hash": "5824a5e177278dda5334950be0569b25bda74f00",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "bookEntry",
+     "line": 51,
+     "promise": "Every bad book gets a friendly fail() naming the file ('is not a readable zip', 'has no songbook.json inside', 'is not JSON') - readManifest guards three malformed cases explicitly",
+     "input": "A .sbk whose songbook.json contains the JSON literal null (valid JSON, but not an object)",
+     "actual": "JSON.parse succeeds so all three guards pass, then manifest.name throws an uncaught TypeError whose stack never names the offending file, and the whole run aborts before collection.json is written even if every other book was processed fine",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, visible harm): An operator running make-collection on a folder gets one friendly fail() naming each malformed book, but readManifest returns JSON.parse's result unchecked, so a .sbk whose songbook.json is the literal text 'null' slips past all three guards and line 51 evaluates manifest.name on null, dying with an uncaught TypeError that names no file and — because collection.json is only written after the whole files.map completes — aborts the entire run w",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "main (files filter)",
+     "line": 71,
+     "promise": "Header comment: the script 'lists every .sbk in' the folder into collection.json",
+     "input": "Books whose extension is uppercase, e.g. UPPER.SBK - alone in the folder, or mixed with lowercase .sbk books",
+     "actual": "The endsWith('.sbk') filter silently drops them: alone they produce 'no .sbk files in <dir>' (exit 1), mixed in they are simply absent from collection.json while the run reports success; the app's own book-file test is case-insensitive (useFileImport.ts:5 lowercases first), so such a name would otherwise be accepted",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "parseArgs / CLI handling",
+     "line": 59,
+     "promise": "The script's own fail() convention (and its sibling copy-songbooks' header style) turns bad input into short one-line actionable messages; usage at line 64 shows the expected flags.",
+     "input": "A mistyped flag (--nam \"X\", --namee X) or a missing value for --name/--description.",
+     "actual": "parseArgs is strict by default and its throw is uncaught, so Node prints Error [ERR_PARSE_ARGS_UNKNOWN_OPTION] with a full stack and 'Node.js v22' trailer instead of a make-collection one-liner; exit 1 but the output reads like a tool crash.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  }
+ }
+}

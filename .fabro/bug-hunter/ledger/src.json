@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "files": {
+  "src/App.tsx": {
+   "hash": "861f70d8dac2480db615495fcc567049ccd11745",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "App",
+     "line": 269,
+     "promise": "ScoreView's `error` prop renders as the current problem with the score area (a red banner); App wires it as `score.error ?? imports.error`, and useImportedTabs documents its error only as 'last failure message, cleared by the next successful import'.",
+     "input": "A user imports one bad file (or starts in a browser where IndexedDB is unavailable, setting imports.error at startup), then opens a songbook piece and plays music successfully without ever importing again.",
+     "actual": "imports.error is only cleared by a later importFiles/removeImported attempt, so the stale red failure banner stays over a perfectly healthy score indefinitely (e.g. 'IndexedDB is not available in this browser' while everything else works); conversely, when both errors are set the `??` hides the import failure entirely.",
+     "verdict": "rejected",
+     "reason": "Independent re-adjudication plus empirical probes the first checker did not run. Read App.tsx, ScoreView.tsx, useImportedTabs.ts, useAlphaTab.ts, useFileImport.ts, db.ts, importedTabs.ts, metadata.ts; traced git history (git log -S; e7ebd85^ showed identical wiring); checked README/AGENTS/e2e/unit tests for any promise of banner currency (none — AGENTS.md instead enshrines the importFiles([]) clear-path behaviour). Wrote src/hunt.test.tsx driving the REAL useImportedTabs hook and REAL ScoreView ",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "App",
+     "line": 272,
+     "promise": "SidebarDrawer's overlay mode renders an invisible full-area button (aria-label 'Hide list', z-20) promising tap-outside closes the drawer on a phone.",
+     "input": "Phone-width viewport with the empty-library view showing (no songbook, no imports), then open the sidebar drawer with the toolbar toggle / 'b'.",
+     "actual": "EmptyLibrary is 'absolute inset-0 z-20 ... bg-white' and comes later in the DOM than the drawer's z-20 backdrop button, so it paints over it: taps beside the drawer hit EmptyLibrary instead of the Hide-list button, and the drawer cannot be dismissed by tapping outside - only the toolbar toggle works.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "App",
+     "line": 282,
+     "promise": "useSidebar docs: on a phone the sidebar covers the score and closes once a piece is picked from it via sidebar.picked(); picking from the sidebar goes through pickFromList which calls picked().",
+     "input": "Narrow screen: open the sidebar drawer, tap the toolbar's palette button (or the openPalette shortcut), choose a piece.",
+     "actual": "TabCommandPalette's onSelect is wired to bare `select`, not `pickFromList`, so sidebar.picked() never runs and the drawer keeps covering the score after the new piece loads — inconsistent with picking from the sidebar itself.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/index.css": {
+   "hash": "4b2bf4b93293e355a7627d0844b69647bb477923",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/main.tsx": {
+   "hash": "bef5202a32cbd0632c43de40f6e908532903fd42",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/shortcuts.ts": {
+   "hash": "29916e6c014f73fd5b96733aa1d66f73600f7814",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/types.ts": {
+   "hash": "32dafb8b29ba4111ec8bda80cdfb3186de25f527",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  }
+ }
+}

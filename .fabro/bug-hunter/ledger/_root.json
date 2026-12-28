@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "files": {
+  "playwright.config.ts": {
+   "hash": "c96e5191d7f4e3283b384ddad927e393fe120000",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "vite.config.ts": {
+   "hash": "939ff46af91a89102e7d07518f354366f147b12a",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  }
+ }
+}
