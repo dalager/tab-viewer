@@ -1,0 +1,520 @@
+{
+ "version": 1,
+ "files": {
+  "src/hooks/useAlphaTab.ts": {
+   "hash": "55bf3b2f7733ae0ad2fa2c239ea08cea69f98e89",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "useInstance / onError",
+     "line": 56,
+     "promise": "The error banner text promises a render failure ('Could not render this piece: ...') for anything surfaced through alphaTab's error event.",
+     "input": "Soundfont fetch fails (host per-file size limit on /soundfont/default.sf3 - the exact scenario src/score/settings.ts:67-69 warns about) or MIDI generation fails; the score itself renders fine.",
+     "actual": "alphaTab routes player.soundFontLoadFailed and player.midiLoadFailed into the same api.error event, so the user sees 'Could not render this piece: <FileLoadError>' over a correctly rendered score; the real problem is playback/deployment and the message points debugging at rendering.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "useInstance onRenderFinished / useLoadFile token guard",
+     "line": 52,
+     "promise": "isLoading means 'a piece is being loaded right now': useLoadFile sets it true before fetching, and only renderFinished or an error for the current load should clear it.",
+     "input": "Select piece A, then quickly select piece B while A is still rendering: loadFile(B) sets isLoading=true, then alphaTab fires renderFinished for A (or any render completes during B's fetch).",
+     "actual": "onRenderFinished unconditionally calls setIsLoading(false) with no load-token check, so the loading indicator vanishes while B is still being fetched/rendered, leaving stale or blank content with no progress signal until B's own renderFinished.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useCollectionListings.ts": {
+   "hash": "35a305615177c30240010816b5530341c8c28a45",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "fetch effect (useCollectionListings)",
+     "line": 25,
+     "promise": "parseSaved promises 'anything unreadable counts as no collections' (savedCollections.ts:18) but only typechecks url/name as strings; the hook then calls new URL(url) unguarded, and App has no error boundary, so an entry that parses but is not a URL is not tolerated - it kills the app.",
+     "input": "localStorage 'tab-viewer:collections' containing [{\"url\":\"not a url\",\"name\":\"Junk\"}] (corrupted storage, an extension, or a restored backup). EmptyLibrary mounts SongbookPicker -> Collections at startup whenever no piece is open, so no dialog needs opening.",
+     "actual": "new URL('not a url') throws TypeError synchronously inside the effect; with no error boundary React unmounts the whole root - white screen on every load for that browser.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "retry",
+     "line": 35,
+     "promise": "'Fetches the collections again, showing this one as loading meanwhile' - dropping only the retried url (withoutResult) implies the other collections keep their results undisturbed.",
+     "input": "Two saved collections, one broken (error) and one healthy (ready). Click Retry on the broken one; the global attempt counter makes the effect refetch every saved collection, so if the healthy host has a transient failure this time its stored result is replaced.",
+     "actual": "The healthy collection flips from 'ready' to 'error': retrying one broken collection can make a working one appear broken, with its books list replaced by an error message.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "fetch effect (useCollectionListings)",
+     "line": 24,
+     "promise": "parseSaved promises 'anything unreadable counts as no collections' (savedCollections.ts:18) and tolerates stored garbage; Collections.tsx renders one row per entry keyed by listing.url and remove(url) filters by url, implying one row and one removal per entry.",
+     "input": "localStorage 'tab-viewer:collections' holds two entries with the same url (hand-edited, corrupted, or written by an older version); isSaved only typechecks url/name as strings, so both survive parsing.",
+     "actual": "listings() emits two rows sharing one React key and one result slot (duplicate-key warning), and clicking Remove on either row runs without(list, url), whose filter drops BOTH entries - one click deletes the collection the user did not aim at, and the list cannot be repaired short of re-adding.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useCollections.ts": {
+   "hash": "619fd138f7ffbffada1116e3074c6fa1e2a98be5",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "addCollection",
+     "line": 38,
+     "promise": "UseCollections.adding is documented as \"Whether a collection is being fetched to add it\", and Collections.tsx disables the Add button / shows \"Adding…\" from it.",
+     "input": "Two adds overlap (submit twice quickly, or the startup linked add plus a typed one) and the first fetch resolves before the second.",
+     "actual": "Every completion calls ctx.setAdding(false), so after the first resolves `adding` is false while the second fetch is still in flight — the flag lies, the Add button re-enables mid-flight, and a third add can start.",
+     "verdict": "rejected",
+     "reason": "Rejected: the code keeps its documented promise for every input that can occur. Verified by reading all consumers of the hook (App.tsx -> SongbookDialog/EmptyLibrary -> SongbookPicker -> Collections; AddCollectionForm is the only caller of add, gated by disabled={adding || !target}; linked param read once per mount; blank param -> null), and by a faithful DOM-level test of both claimed inputs plus the two probes the first checker did not run (StrictMode dev echo; concurrent API calls) — the latt",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "addCollection",
+     "line": 44,
+     "promise": "UseCollections.saved is documented as \"The collections added in this browser, in the order they were added.\"",
+     "input": "User adds collection A (slow host) then B (fast host); B's fetch completes first.",
+     "actual": "withAdded appends at completion time, so the list ends up [B, A] — reverse of the order the user added them; nothing sequences concurrent adds.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "useCollections",
+     "line": 60,
+     "promise": "COLLECTIONS_KEY holds \"The collections a user has added\" (savedCollections.ts header) — the list of what this browser knows.",
+     "input": "App open in two tabs: tab 1 adds collection A; tab 2 (mounted earlier, snapshot without A) adds B; each persists its whole in-memory array.",
+     "actual": "Each write replaces the entire stored list from that tab's stale snapshot, so A vanishes when tab 2 writes and B vanishes when tab 1 next writes; whichever state reloads last silently loses the other's collection.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useCopyLink.ts": {
+   "hash": "ee28ad0d90032b3e697aeb7b4f6d4ef22ff8a438",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "copied feedback effect",
+     "line": 17,
+     "promise": "`COPIED_FEEDBACK_MS = 1500` reads as how long the 'Link copied' feedback lasts after a copy.",
+     "input": "Copy a link, then copy again within 1.5 s (e.g. two bars in a row).",
+     "actual": "`setCopied(true)` while `copied` is already true bails out, so the `[copied]` effect does not restart: the timer keeps running from the FIRST copy and the second copy's check mark disappears after only ~500 ms of the promised 1500 ms.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "copy",
+     "line": 23,
+     "promise": "`bar` says which (1-based) bar to link to when the copy happens - i.e. a bar of the piece being linked.",
+     "input": "Press 'n' to the next piece and 'c' quickly while the new piece is still fetching/rendering: `resetCursor` fires only on the new scoreLoaded, so `currentBar()` still returns the OLD piece's bar (or `topVisibleBar()` still reads the old piece's scroll bounds).",
+     "actual": "The copied link and address bar name the NEW piece with a bar number taken from the OLD piece (it can exceed the new piece's length); the receiver clamps it, so the shared link opens at a wrong position.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "copy",
+     "line": 26,
+     "promise": "permalink.ts documents `bar` as '1-based, matching the bar numbers printed in the score'; useCopyLink writes master-bar indexes (cursor.bar = beat.voice.bar.masterBar.index; topVisibleBar iterates system.bars = master bars).",
+     "input": "Copy a link on a multi-track score whose tracks disagree on bar numbering (different time signatures or lengths mid-piece, or a pickup/anacrusis bar).",
+     "actual": "The link carries a master-bar index, which need not equal the printed bar number on any staff, so the recipient seeks somewhere other than the number shown on screen.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useFavorites.ts": {
+   "hash": "c300aba62b1ccc67020645994687726c5776720a",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "useFavorites persistence effect",
+     "line": 42,
+     "promise": "Docstring: 'Starred pieces, by book and id, persisted to localStorage.'",
+     "input": "Two tabs open on the same store: tab A stars piece X (persists ['book#X']); tab B, whose state loaded before A's write, then stars or unstars piece Y.",
+     "actual": "Tab B's effect serializes its whole stale set and overwrites the shared key, silently deleting X - a star made in another tab is lost without warning.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useFileDrop.ts": {
+   "hash": "cd26f7647518d1403c0c1efcfabd5e1ce892f106",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "useFileDrop (depth / onDragLeave)",
+     "line": 24,
+     "promise": "Doc comment: the depth counter 'tells a real leave from a nested one', i.e. dragging ends exactly when the drag genuinely leaves; App.tsx:245 keeps the full-screen 'Drop to import' overlay up whenever dragging is true.",
+     "input": "A file drag that ends without any dragleave reaching the element - e.g. cancelled with Esc, or released over browser UI - in an environment where the interrupted session does not deliver dragleave for the hovered element.",
+     "actual": "depth never returns to 0: the only reset path is onDrop (line 29), so the white overlay sticks over the app and later drags pile onto the stale count (each enter adds, each delivered leave subtracts one), until a real drop happens or the page reloads.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useFileImport.ts": {
+   "hash": "ca4f32761f47aeefdecc346c85ca00f9ac650488",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "importAll",
+     "line": 44,
+     "promise": "Hook comment: 'Importing selects the last file added, so it shows up straight away.' The '.sbk among them is opened as the songbook instead' sentence describes what happens to the .sbk itself, not a waiver of that promise for the Guitar Pro files dropped alongside it.",
+     "input": "Drop or pick a mixed set, e.g. [solo.gp5, my.sbk], where my.sbk stores and opens successfully.",
+     "actual": "solo.gp5 is imported (importFiles ran and returned ids) but select() is never called, because the guard is `if (!opened && last)` — any successful .sbk suppresses the selection. The reader lands on the new book's first piece and the freshly imported file only appears in the sidebar, contradicting 'shows up straight away'.",
+     "verdict": "rejected",
+     "reason": "Rejected: the mechanics the claim describes are real, but they are intended, specified behavior, not a defect. Three artifacts agree: the hook comment itself ('A .sbk among them is opened as the songbook instead (the last one wins)' — 'instead' plus the parenthetical explicitly resolve the tab-selection promise against a book taking the drop), the implementation, and the repo's e2e suite, which drops exactly [extra.gp5, book.sbk] and asserts the tab is imported, the URL becomes /book=local:, and",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "importAll",
+     "line": 44,
+     "promise": "Hook doc: files brought in from disk are imported or '.sbk is opened as the songbook'; openBook 'resolves true if it opened' — the false branch should still leave the reader with some outcome.",
+     "input": "Drag-and-drop (or pick) a single corrupt/unreadable .sbk with nothing else, SongbookDialog closed.",
+     "actual": "importAll records opened=false, selects nothing (there is no last imported id), and reports nothing: the failure text sits in songbooks.error, which only SongbookDialog renders (App's ScoreView shows score.error ?? imports.error), so the drop fails in total silence.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useFullscreen.ts": {
+   "hash": "29f86f499e44c98c2856f97de99e6e84b928181a",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "useFullscreen",
+     "line": 11,
+     "promise": "Doc comment: 'Listens to fullscreenchange so state stays correct...' — isFullscreen should reflect document.fullscreenElement at all times, including at mount.",
+     "input": "The hook mounts (or re-mounts, e.g. a dev/HMR remount) while document.fullscreenElement is already non-null.",
+     "actual": "isFullscreen initialises to false and the effect only subscribes to FUTURE events; no fullscreenchange fires until the user exits, so the hook reports windowed while the page is fullscreen — Toolbar/ToolbarMenu then show Maximize/'Full screen' instead of Minimize/'Exit full screen'. (toggle/exit read the live element, so actions stay correct; only the reported state lies.)",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useHotkeys.ts": {
+   "hash": "f771ef0480c46d79c92ffa5f937cc659ff7a7185",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "isTypingTarget / matchShortcut",
+     "line": 21,
+     "promise": "The docs say shortcuts are 'Suppressed inside text inputs' / 'typing in a field'; a control you cannot type into should not swallow shortcuts.",
+     "input": "Focus lands on SpeedControl's `<input type=\"range\">` (drag it with the mouse or Tab to it): its tagName is 'input', so `isTypingTarget` returns true regardless of type.",
+     "actual": "Every plain shortcut - Space play/pause, j/k paging, n/p piece switching, t tracks - is silently suppressed while the slider holds focus, contradicting the 'text inputs' promise.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "onKeyDown (preventDefault)",
+     "line": 72,
+     "promise": "'Handled keys get preventDefault() so PageDown does not also scroll natively' - nothing promises to steal Space from a focused control, where Space is that control's activation key.",
+     "input": "Keyboard user tabs to a track Checkbox or MuteButton inside the open TrackPicker popover (or any toolbar Button) and presses Space.",
+     "actual": "Space matches the global playPause shortcut for any non-typing target, and `event.preventDefault()` cancels the button's native Space activation: playback toggles instead of the checkbox/mute/zoom action. Track checkboxes cannot be toggled with Space at all (Enter still activates).",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "onKeyDown / matchShortcut",
+     "line": 69,
+     "promise": "The hook maps one key press to one action ('Handled keys get preventDefault()'); the event Pick<> type deliberately excludes KeyboardEvent.repeat, and toggle actions (playPause, metronome, loop, guitarOnly, sidebar, layout, help) have no meaning across repeated activations.",
+     "input": "Hold down Space (or any bound toggle key) so the OS auto-repeats keydown (~30/s after the repeat delay).",
+     "actual": "Every auto-repeat re-matches the shortcut and re-runs the action: playback toggles dozens of times per second (audio strobe), metronome/loop/sidebar/layout flicker; a natively held control activates once per press-release.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useImportedTabs.ts": {
+   "hash": "259102c0b2ce58f73a0ba6092667f3a05dbd21bf",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "initial listing effect (sort)",
+     "line": 94,
+     "promise": "'Imported pieces, oldest first.'",
+     "input": "Two files imported within the same millisecond (identical `addedAt` from Date.now()).",
+     "actual": "The stable sort preserves getAll's primary-key order - lexicographic order of RANDOM uuid ids - so after a reload those pieces appear in arbitrary order, different from the insertion order the in-session state showed.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useMediaQuery.ts": {
+   "hash": "4c158ed581218c256c2601e06767b3758f5f18e6",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/hooks/useOverlay.ts": {
+   "hash": "1e1d6919784d7ffd1821a35fef70ab3c1dc713c7",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/hooks/usePieceSelection.ts": {
+   "hash": "c0e4d2e705295ee0ba922a526ea34c63f3cce363",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "pieceAfterLoad",
+     "line": 73,
+     "promise": "Comment: 'the open piece's id in the new book if it has one (a copy of the same book, say), else its first piece' — the carry-over is motivated by reopening the same or a copied book, not by any book that merely shares a slug.",
+     "input": "Listener is on piece 'air' in songbook A (host-a.test); they open an unrelated songbook B (host-b.test) whose manifest also contains a piece with slug 'air' — shared slugs across hosts are common.",
+     "actual": "loaded.tabs.some((t) => t.id === open.id) ignores open.book entirely, so opening B jumps the selection to B's 'air' instead of B's first piece ('prelude'): any book with a colliding slug silently relocates the reader mid-listen.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/usePlaybackControls.ts": {
+   "hash": "a6e743c153f9a6608e879189ead52ece8d112b54",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/hooks/usePlayerSettings.ts": {
+   "hash": "9942bf002f20af3d07e286627d65465ac0e1edf1",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "toggleMetronome",
+     "line": 99,
+     "promise": "Each press toggles the metronome; the file's own design shows repeated presses must each apply (speed uses speedRef 'immune to stale closures', guitarOnly uses guitarOnlyRef) - only metronome reads captured state.",
+     "input": "Press 'm' twice in quick succession (keydown auto-repeat while useHotkeys' latest.current still holds this render's toggleMetronome): both invocations see metronome=false.",
+     "actual": "applyMetronome(api, true) runs twice and setMetronome(true) twice, so two presses leave the metronome ON (button pressed-in, volume 1) instead of ending OFF; the player sounds wrong until another press.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useScoreDisplay.ts": {
+   "hash": "dae5547bf4966b9f178a80dbf78ab9153a1bcbed",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "zoomBy (useDisplaySettings)",
+     "line": 66,
+     "promise": "Repeated zoom presses should each advance the zoom one step, as the sibling nudgeSpeed in usePlayerSettings explicitly promises ('immune to stale closures', reads a ref so 'repeated presses inside one React batch each apply').",
+     "input": "Hold '+' (OS key auto-repeat ~30ms apart) or press twice quickly while the main thread is busy rendering a score: useHotkeys dispatches both keydowns through the same render's action closures because latest.current updates only in a passive effect after a commit.",
+     "actual": "Both calls run the same zoomBy closure capturing the same scale, so zoomTo(scale+0.1) computes the same target twice and one step is lost; holding the zoom key during heavy rendering moves the zoom less than the presses made.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "cycleLayout (useDisplaySettings)",
+     "line": 70,
+     "promise": "'Cycle layout' advances page -> horizontal -> page one step per press (LAYOUT_CYCLE indexed by the captured layout state); each press should move the cycle forward.",
+     "input": "Press 'l' twice in quick succession (auto-repeat, or any two dispatches before useHotkeys' latest ref holds a newer action), e.g. while a large score is rendering.",
+     "actual": "Both invocations read the same captured layout ('page'), both compute 'horizontal', so two presses leave the layout stuck on 'horizontal' instead of cycling back to 'page'.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "toggleFirstTrackOnly (useTrackSelection)",
+     "line": 104,
+     "promise": "'t' shortcut switches 'between every track and the first one only'; this codebase's own design (nudgeSpeed/toggleGuitarOnly read refs, explicitly 'immune to stale closures') requires repeated presses within one React batch to each apply.",
+     "input": "Hold 't' so OS keyboard auto-repeat fires two keydowns before React commits; useHotkeys refreshes latest.current only in a post-commit effect (useHotkeys.ts:62-64), so both invocations run the callback capturing the same selectedTracks snapshot.",
+     "actual": "Both calls compute firstOnlyToggled(tracks, sameStaleSelected) and return the identical next set, so the pair nets ONE toggle instead of two: holding 't' leaves the filter stuck on first-track-only (or stuck on all) rather than alternating per press - a fourth instance of the stale-closure family already proven for zoomBy/cycleLayout/toggleMetronome, in a function the first reading passed as clean.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "topVisibleBar (useScrolling)",
+     "line": 144,
+     "promise": "ScoreDisplay.topVisibleBar: 'Master bar (0-based) at the top (or left edge) of the view', consumed by App.tsx:206-207 barInView ((currentBar() ?? topVisibleBar()) + 1) for the 'c' copy-link action, which promises 'the first bar in view'.",
+     "input": "Paused with no cursor showing, the user scrolls to the very bottom of a long piece so the fold sits past the last bar's start (trailing whitespace / horizontal overscroll), then presses 'c'.",
+     "actual": "firstVisibleBar finds no bar with start >= fold and falls back to 0, so the copied permalink points at bar 1 while the user is staring at the END of the piece; the sane answer near the bottom is the last visible bar, not the first bar of the score.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useSidebar.ts": {
+   "hash": "eb848c5f33fc203ddd40f39b301a58ae7b58466c",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "useSidebar",
+     "line": 14,
+     "promise": "Hook doc: \"On a wide screen it sits beside the score and starts open; on a phone it covers the score, so it starts closed and closes once a piece is picked from it\"; overlay is exactly !wide.",
+     "input": "Start at >=768px (sidebar open beside the score), then shrink the window below 768px mid-session — resized desktop window, split view, or orientation change.",
+     "actual": "wide flips to false but open is never resynced across breakpoints, so the drawer renders in overlay mode covering the score at phone width ({open:true, overlay:true}) until the user manually closes it or picks a piece; symmetrically, starting narrow and widening leaves the list hidden beside the score although the layout now has room for it.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useSongbooks.ts": {
+   "hash": "467232babb88da52e086af0786706a83be2849f9",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "load",
+     "line": 241,
+     "promise": "loadToken comment (line 206): 'Guards against a slow response overwriting a book picked after it'; run's doc (line 215): 'ignoring the result if a newer request superseded it'. The latest request should win.",
+     "input": "Book X is open; load(Y) starts and its fetch is still in flight; user then calls load(X.url) (the already-open book, e.g. clicking the active entry in SongbookPicker's remembered list or re-submitting the address).",
+     "actual": "The 'already open' early return neither bumps loadToken nor cancels Y, so when Y settles it passes the isCurrent() check and commits: replace(Y) makes Y active, remember(Y) puts it first, status flips to ready — the OLDER request wins over the book picked after it, and the promise load(X) resolved with (X) is deactivated moments later.",
+     "verdict": "rejected",
+     "reason": "I wrote /tmp/hunt/reprove-02/src/hunt.test.tsx (jsdom + tsx, real modules only, deferred fetch stubs, 20 s watchdog) and ran it on the unfixed copy three times: OK, exit 0, deterministic; diff against a pristine copy shows only the test file differs. Part A drives the real hook: genuine supersession holds (older resolves null, newer stays active), the no-op re-request issues no fetch and changes nothing, unload cancels in-flight loads, and the claim's raw sequence was executed and recorded as in",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "load",
+     "line": 241,
+     "promise": "error is documented as \"Last failure message, cleared by the next successful load\", and load resolving to the book is a success outcome — status and error should be consistent with it.",
+     "input": "Book A is open; a load fails (offline or 404) leaving status='error' and the message set; the user then loads A again by re-typing its URL or clicking its remembered row (both take the isOpen early-return).",
+     "actual": "The early return resolves with the open book but skips setError(null)/setStatus('ready'): the stale failure persists forever until some other load succeeds. SongbookDialog closes as if everything worked, and reopening the dialog later shows the old red \"Could not load songbook: …\" under the URL form although nothing is failing.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "storedStartBook",
+     "line": 71,
+     "promise": "The VISITED_KEY comment defines absence as \"a first visit\", and loadRemembered() guards its identical localStorage read with try/catch — implying storage reads are expected to tolerate failure without killing the app.",
+     "input": "localStorage reads throw at startup (sandboxed iframe without storage access, privacy setting blocking reads): useSongbooks' first useState initializer runs startWith -> storedStartBook -> localStorage.getItem(VISITED_KEY) unguarded.",
+     "actual": "SecurityError escapes the render phase and the entire component tree fails to mount — a blank page instead of the app running without persistence; loadRemembered() would have survived the exact same failure.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/hooks/useTransport.ts": {
+   "hash": "00fc0ab554f582afa257b4097aafdd1e34c29aa1",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "stop",
+     "line": 161,
+     "promise": "Inline comment \"An explicit stop really does mean back to bar 1, even after a link\", plus followPlayerState's docstring \"stop resets to bar 1 and hides it again\" - both are implemented ONLY by reacting to alphaTab's playerStateChanged(stopped=true) event.",
+     "input": "Open the first piece of a session via a ?bar=N deep link so park() shows the cursor while the piece's MIDI is still generating (worker _isMidiLoaded is false), then press Stop (the 's' shortcut in shortcuts.ts:91 has no readiness gating).",
+     "actual": "alphaTab's worker-side AlphaSynth.stop() begins with `if (!this._isMidiLoaded) return;` and emits no event, so followPlayerState never runs: the cursor stays visible parked on bar N, linkedBar was already nulled by stop(), scrollAfterSeek is left pending, and pressing play later resumes from the parked bar instead of bar 1 - the explicit stop silently did nothing.",
+     "verdict": "rejected",
+     "reason": "Read the full chain in both the repo and installed @coderline/alphatab 1.8.4 dist with citations (guard 39992 real; posting order 45847-45852/46726-46744/33689; FIFO worker dispatch 49977-49991; synchronous load completion 40058-40073). Wrote DIR/src/hunt.test.tsx driving the REAL useTransport hook (jsdom + @testing-library/react, real alphatab PlayerState enums) against a distilled-but-faithful model of the plumbing, each behavior citing its dist line. Beyond the first checker's two timings I a",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "useTransport (effect subscriptions) / seekToBar",
+     "line": 140,
+     "promise": "seekToBar's interface doc promises to \"Park the playback cursor at the start of this master bar (0-based) and scroll to it\", and CursorState.linkedBar's docstring admits \"The synth can finish loading after the seek\" - but the documented restore path only works when an unprompted stop event arrives.",
+     "input": "First piece opened via a ?bar=N deep link (N>1) whose MIDI generation finishes after postRenderFinished, so usePendingBar parks while the worker synth has not yet loaded MIDI.",
+     "actual": "Worker AlphaSynth.loadMidiFile unconditionally ends with `this.tickPosition = 0`, wiping the pre-load park; neither alphaTab nor useTransport reconciles (useTransport never subscribes to api.midiLoaded, and loadMidiFile's leading stop() is guarded out because _isMidiLoaded is still false), so cursorVisible stays true and currentBar() keeps reporting bar N - which App.tsx feeds into the copy-link shortcut - while the playhead is actually at bar 1 and play resumes from bar 1.",
+     "verdict": "rejected",
+     "reason": "The claim's library facts are real but its decisive premise is false, and I verified that at run time rather than by reading alone. `hunt.test.tsx` (self-contained; jsdom globals + real `useTransport` via @testing-library/renderHook + a recording fake API) asserts six preconditions against the installed package itself, reading the real function sources: L1 `AlphaTabApiBase._internalRenderTracks` new-score branch runs `loadMidiForScore()` *before* `render(renderHints)`, so the MIDI command is alw",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "resetCursor / followSeek",
+     "line": 57,
+     "promise": "scoreLoaded calls resetCursor so \"a new piece starts at the beginning with no cursor shown\", and scrollAfterSeek is documented to live only \"until the player confirms it and the view follows\" the seek seekToBar made for that piece.",
+     "input": "seekToBar on piece A whose seek is never confirmed (scrollAfterSeek stays set), then piece B loads via scoreLoaded, then any isSeek position event on B with currentTick >= the stale target.",
+     "actual": "resetCursor clears bar/linkedBar/visible but not scrollAfterSeek, so followSeek treats B's unrelated seek as confirmation of A's pending seek and fires scrollToCursor on the new piece while the cursor is hidden; otherwise the stale target survives indefinitely.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "seekArrived",
+     "line": 84,
+     "promise": "The docstring says tick matching exists so the MIDI load's own seek events near tick 0 do not count as confirmations of the seek seekToBar made.",
+     "input": "A park on bar 1 (target tick 0, e.g. a ?bar=1 link, whose park sets scrollAfterSeek = 0) followed by one of those load-time events {isSeek: true, currentTick: 0}.",
+     "actual": "currentTick >= target makes 0 >= 0 true, so precisely the load seeks the comment wants ignored instantly \"confirm\" a bar-1 park and trigger scrollToCursor two frames later.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "Transport interface (cursorVisible doc) / park / followClick",
+     "line": 8,
+     "promise": "Interface comment: \"alphaTab parks the cursor on bar 1 when ready; only show it once playing\", echoed by index.css's \"They stay hidden until playback actually starts\".",
+     "input": "Opening a bar link (park via seekToBar) or clicking the score (followClick) while nothing is playing.",
+     "actual": "Both paths call showCursor(true) with isPlaying false, flipping data-cursor on and revealing alphaTab's cursor elements without any playback, so the documented contract (and the CSS comment relying on it) does not match the deliberately earlier display the code implements.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "files": {
+  "src/components/ui/badge.tsx": {
+   "hash": "837196ca26a6382662bb5d60c661f71605462ed9",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/button.tsx": {
+   "hash": "18407c9c49e4499a6bcb018a780ef72ad2fb84de",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/checkbox.tsx": {
+   "hash": "46f3cf302f4a41f2919a5a71841fbba060e5a236",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/command.tsx": {
+   "hash": "de1b0e237663ad2ee5be13c19b35d509b3f2d172",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/dialog.tsx": {
+   "hash": "db53f219eb54fb06e328cd22ce4b13b77530d17a",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/input-group.tsx": {
+   "hash": "7cbf144670a3c152a406b70cc862ca17f12f08c9",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "InputGroupAddon onClick",
+     "line": 61,
+     "promise": "The addon renders with cursor-text so clicking it should focus the group's control, and the family ships InputGroupTextarea plus block-start/block-end variants laid out for stacked textareas.",
+     "input": "An InputGroup whose control is an InputGroupTextarea, with an InputGroupAddon inside; user clicks the addon.",
+     "actual": "The handler queries only 'input' (querySelector(\"input\")), so for textarea-based groups nothing gets focused and the click silently does nothing.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/ui/input.tsx": {
+   "hash": "7aa671b8616521b253353547db474097e502fdf0",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/popover.tsx": {
+   "hash": "26d4bae22de924e22c60516e6d6dd68ba3b11935",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/scroll-area.tsx": {
+   "hash": "65e59108bbfb0eed67629253a4e48a1af916c025",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "ScrollBar",
+     "line": 39,
+     "promise": "shadcn-generated scrollbars must size themselves; canonical registry styles bars via orientation conditionals (or data-[orientation=...] variants) because Radix renders the scrollbar div with data-orientation and only inline top/right/bottom positioning — width has to come from CSS (w-2.5/h-full).",
+     "input": "Render <ScrollArea> with overflowing content (TabSidebar's list): Radix emits data-orientation=\"vertical\" plus inline style {top:0,right:0,bottom:...} and NO width; the component's classes are bare-prefix data-vertical:h-full / data-vertical:w-2.5 / data-vertical:border-l...",
+     "actual": "Tailwind compiles data-vertical:w-2.5 to the selector [.data-vertical\\:w-2\\.5][data-vertical], which matches nothing — Radix never sets data-vertical/data-horizontal attributes — so the vertical scrollbar gets no width or border styling and collapses to ~2px of padding: effectively invisible and undraggable (wheel scrolling still works via Radix's hidden native scrollbar). The canonical horizontal <ScrollBar orientation=\"horizontal\"/> is also absent from Root, so horizontal overflow has no bar a",
+     "verdict": "rejected",
+     "reason": "Rejected after independent verification with an input the first checker did not try. Reading: src/index.css:3 imports shadcn/tailwind.css, and the pinned shadcn@4.21.0 package defines '@custom-variant data-vertical { &:where([data-orientation=\"vertical\"]) { @slot; } }' (same for data-horizontal), so the bare-prefix variants resolve against the attribute Radix actually sets — the claim's premise ('Radix renders with data-orientation and only CSS w-2.5/h-full could work') is right about the DOM bu",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/ui/separator.tsx": {
+   "hash": "c340a95405a9bfe6eb34c29c7018583db1b29d25",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/textarea.tsx": {
+   "hash": "5141de794cdc57aa317c8beba328a7284475d767",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/toggle-group.tsx": {
+   "hash": "d2a755b4929565cb35c7b685c376b8b1691ddc9b",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/toggle.tsx": {
+   "hash": "ee892ced3433eb3f3b8d30fef29d487e0be3fd06",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ui/tooltip.tsx": {
+   "hash": "443b7b719b7dcbbfb137e61939708bf08f8ced90",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  }
+ }
+}

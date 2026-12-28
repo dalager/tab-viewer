@@ -1,0 +1,287 @@
+{
+ "version": 1,
+ "files": {
+  "src/components/AppIcon.tsx": {
+   "hash": "1fc4420cf784afc4d20240ef2aa91a378e501df1",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "AppIcon (wink stroke)",
+     "line": 22,
+     "promise": "Doc comment: 'Same drawing as public/favicon.svg; the pick takes the text colour.'",
+     "input": "AppIcon rendered anywhere the inherited text colour is light (dark surface, white text).",
+     "actual": "Unlike favicon.svg, which fixes both the pick fill and the wink stroke to #141311, AppIcon strokes the wink with currentColor, so on light text the wink turns white-on-white over the #fff note head and vanishes — the drawing is not 'the same' as the favicon beyond the pick.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/Collections.tsx": {
+   "hash": "d39f0aaa47789815cbc4209698e0bf2315c2ae50",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "ListingBody (books.map)",
+     "line": 81,
+     "promise": "key={book.url} assumes each listed book has a unique URL so every row keeps its identity across updates (React keys contract); CollectionBook.url is typed as the book's identity.",
+     "input": "A hosted collection.json whose books list the same URL twice (copy-paste mistake): {\"collection\":1,\"name\":\"X\",\"books\":[{\"url\":\"https://h.example/week-1.sbk\",\"name\":\"Week 1\"},{\"url\":\"https://h.example/week-1.sbk\",\"name\":\"Week 1 (copy)\"}]}.",
+     "actual": "parseCollection keeps both entries (no uniqueness check anywhere in the runtime validation) and Collections renders two <BookRow>s with the same key; React logs \"Encountered two children with the same key... Non-unique keys may cause children to be duplicated and/or omitted\", and in-place updates (active highlight, disabled state, retry transitions between loading/ready/error) reconcile against ambiguous keys.",
+     "verdict": "held back",
+     "reason": "held back as minor (plausible trigger, negligible harm): A user adds a hosted collection URL; the app re-fetches the document each time, so if its maintainer accidentally lists the same book URL twice in the hand-edited collection.json, parseCollection (src/lib/collection.ts:129) accepts both entries and Collections renders two <li> rows with the identical React key (src/components/Collections.tsx:81), producing React's 'non-unique keys' warning and unsupported reconciliation instead of a stable",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "AddCollectionForm.submit",
+     "line": 123,
+     "promise": "The URL field holds what the user typed; it is cleared only because the collection they submitted was saved (`if (await add(target)) setUrl('')`).",
+     "input": "Submit collection A against a slow host, then start typing collection B into the same field while A is still fetching (the input stays enabled during `adding`; only the Add button is disabled, and onSubmit has no adding guard either).",
+     "actual": "When A resolves true, setUrl('') runs unconditionally and wipes B out of the box; the user silently loses text they were typing, destroyed by an unrelated async action finishing.",
+     "verdict": "waiting",
+     "reason": "proven, but not created: over the limit of 20 issues",
+     "tries": 1,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/EmptyLibrary.tsx": {
+   "hash": "7cb3c123ba26a9ed4b7baa65ae838043c2e28169",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ExportDialog.tsx": {
+   "hash": "f4a455d2d08ff3f6289827d5f80295beac0449bd",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "ExportForm (form onSubmit)",
+     "line": 87,
+     "promise": "The filter Input's aria-label 'Filter pieces to export' and the comment at line 127 present the query box as a way to narrow the list; export/download is offered only through the explicit 'Download .sbk' submit button.",
+     "input": "User types into the 'Filter pieces…' input (or the songbook name field) and presses Enter, a natural 'confirm filter' gesture.",
+     "actual": "Native implicit form submission fires onSubmit -> run(true, downloadFile): a .sbk is built and handed to the browser as a download, with no confirmation; the form gives no hint that Enter exports (the Textarea is exempt, only the text Inputs trigger it).",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/FileDropOverlay.tsx": {
+   "hash": "780c555be7d70fe8466897cd6d9b2509034679df",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/FilePickerInput.tsx": {
+   "hash": "6d1d7be93b5e073b799df0bcc9e1c27331137206",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ScoreView.tsx": {
+   "hash": "97de300c7c666488c3547a5c4a115e34b80ff8f1",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/SectionLabel.tsx": {
+   "hash": "eff82fa79074f0bdc45190bcce70ab1909f7e9ac",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/ShortcutHelp.tsx": {
+   "hash": "18aecb61b58e6ebda7f197b819b1aefee4a3a7ed",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "ShortcutHelp (GIT_SHA link)",
+     "line": 89,
+     "promise": "The Build link promises to go to the source commit (`${REPO_URL}/commit/${GIT_SHA}`); vite.config.ts:9-18 computes GIT_SHA with a fallback chain ('Falls back when building outside a git checkout') ending in the literal 'unknown'.",
+     "input": "Building the app outside a git checkout without GITHUB_SHA set (gitSha()'s catch branch, vite.config.ts:16).",
+     "actual": "GIT_SHA becomes the string 'unknown'; the dialog renders a clickable 'Build unknown' linking to https://github.com/dalager/tab-viewer/commit/unknown, a GitHub 404 page.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/SidebarDrawer.tsx": {
+   "hash": "42dc012cfbf415eefd8c1149097604668f66b7c2",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/SongbookDialog.tsx": {
+   "hash": "112a8f2f6b2fb8f461e454901899e1145d5c437c",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "LoadedBook.download",
+     "line": 51,
+     "promise": "The Download button packs 'the loaded book... whatever form it was loaded in'; nothing disables picking another book (or Unload) while a download is packing, and LoadedBook shows the result against the book displayed.",
+     "input": "Click Download on a large songbook, then before packing finishes pick a different book in Previously loaded / Suggested / Collections (those rows only disable while status==='loading', not while downloading), or click Unload mid-download.",
+     "actual": "Replacing or unloading the active book calls release(), which revokes that book's blob: URLs (openSbk.release); the in-flight fetchBytes(blob:) calls fail, and since LoadedBook is not keyed/reset when `book` changes, the 'Could not download' error renders under the newly selected book - blaming book B for book A's failure while A's requested download is silently lost.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "downloadBook",
+     "line": 37,
+     "promise": "Comment: 'Packs the loaded book into a fresh .sbk, whatever form it was loaded in, and downloads it' - no exception promised for a book that holds zero pieces.",
+     "input": "A valid songbook whose manifest is {\"songs\": []} - parseSongbook accepts it and LoadedBook happily shows '0 pieces' - then click Download.",
+     "actual": "exportSongbook's checkRequest throws 'select at least one piece', a message copied from the manual-selection ExportDialog that makes no sense in this context, and the stated promise (pack whatever loaded) fails for a book that legitimately loaded.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "UrlForm.submit",
+     "line": 111,
+     "promise": "UrlFormProps.onOpen doc: 'Resolves true once the book loaded, so the field can be cleared' - the intent is to clear the URL that was submitted. The Input deliberately stays editable while a load runs (only the Button is disabled), so continued typing is anticipated.",
+     "input": "Submit URL A (fetch still pending), keep typing URL B into the same field while A loads, then A's load succeeds.",
+     "actual": "setUrl('') clears whatever the field currently holds, silently wiping the half-typed URL B; nothing checks that the field still contains the submitted target, so the user must retype their in-progress input.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "SongbookPicker.open",
+     "line": 271,
+     "promise": "useSongbooks.load documents its fast path as 'Already open: nothing to fetch, and re-parsing would reload the score' (useSongbooks.ts:239) - asking for the active book should be disturbance-free; SongbookPickerProps.onLoaded promises 'Called after a book loads successfully'.",
+     "input": "With a book already active and nothing loading, click its own row in 'Previously loaded' / a collection listing (or resubmit the active book's URL in the field).",
+     "actual": "load() resolves immediately via the isOpen fast path and open() cannot distinguish that from a fresh load: it fires onLoaded(book) again, which in SongbookDialog re-runs the App piece-selection effect and closes the dialog, defeating the documented no-disturb intent downstream (visible harm is bounded because pieceAfterLoad keeps the current piece).",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/SpeedControl.tsx": {
+   "hash": "71fd82a012d1ac0f35247fe6ab3b6d345e6c2ceb",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/TabCommandPalette.tsx": {
+   "hash": "a4d82152507716e2b20247aba10f5343ae9eb999",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/TabSidebar.tsx": {
+   "hash": "9f7f72adc0edf06a158e88331c031d54eebd5e64",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "TabSidebar (starred block render)",
+     "line": 192,
+     "promise": "Comment at lines 92-94: 'Starred pieces are repeated at the top rather than moved there, so starring a row does not make it jump out from under the pointer.'",
+     "input": "Library with one songbook and no favorites yet (labelled=false); user clicks the star button on any row.",
+     "actual": "React prepends a 'Starred' heading li plus the duplicated row above every existing row (and on the first star the book-section headings appear too, since labelled flips to true), so every row below the insertion point - including the row just clicked - shifts down by that much; the star button slides out from under the pointer, exactly what the comment denies. Each later star/unstar shifts the list by one row.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "TabSidebar (selectedIndex/needed derivation)",
+     "line": 85,
+     "promise": "Comment at lines 82-84: 'Jumping to a piece past the current page (n/p, or the palette) must not hide it from the list, so extend far enough to include it.'",
+     "input": "Type a filter in the sidebar (e.g. 'sonata') so the list narrows, then press n (next piece) or pick a piece from the Ctrl+K palette.",
+     "actual": "goToPiece/the palette navigate allTabs (unfiltered: App wires usePieceSelection with tabs=allTabs and the palette with allTabs), so the new selection frequently does not match the filter; filtered.findIndex(selectedKey) is -1, needed stays 0, and the newly selected piece is invisible and unhighlighted in the sidebar. The extension mechanism cannot include a piece absent from filtered, so the comment's guarantee fails whenever a filter is active.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/ToolButton.tsx": {
+   "hash": "dae8629bd9b698adf1daed22742abcf5a4482e9d",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "ToolButton (title prop / disabled)",
+     "line": 48,
+     "promise": "The prop comment (lines 12-13) says title 'Replaces the whole tooltip, e.g. to say why the button is disabled', and caller CopyLinkButton (Toolbar.tsx:132-134) depends on exactly that: title={linkBlocked} together with disabled={linkBlocked !== null}.",
+     "input": "Render ToolButton with disabled=true and title carrying the block reason (the Copy-link button before a bar is selected).",
+     "actual": "The ghost Button variant applies disabled:pointer-events-none, so the element gets no hover events and browsers never show its native title tooltip: the promised 'why disabled' explanation is unreachable in precisely the case the doc comment cites.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/Toolbar.tsx": {
+   "hash": "fbf9857ff88029fc471ba5798b0fa808430780bb",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "CopyLinkButton",
+     "line": 132,
+     "promise": "The button tracks the copy-link outcome: once `linkCopied` is true the icon becomes Check and the accessible name becomes 'Link copied' (ToolButton's contract derives the tooltip from the label unless `title` replaces it wholesale).",
+     "input": "Click 'Copy link' successfully on a linkable hosted piece, then hover the button again while it still shows the Check icon and 'Link copied' name (within the 1.5 s feedback window, or after re-copying).",
+     "actual": "The hard-coded title never changes: the tooltip still reads 'Copy link to this bar (c)' while the visible state says the link was already copied — hovering contradicts the icon and accessible name.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    },
+    {
+     "function": "PieceTitle",
+     "line": 90,
+     "promise": "types.ts documents `ext` as a format token ('gp3/gp4/gp5 for the bundled songbook; others may also be gpx or gp'), and PieceTitle renders `tab.ext.toUpperCase()` as that token beside the artist.",
+     "input": "A hosted songbook manifest whose song url has no dot in its path, e.g. {\"url\": \"tabs/air\"} — legal per public/schema/songbook-1.schema.json, which only requires a uri-reference and merely describes .gp* extensions in prose.",
+     "actual": "lib/songbook.ts computes ext via afterLast(url.pathname, '.'), and afterLast returns the whole pathname when no separator exists, so the subtitle renders the uppercased path — 'Artist · /TABS/AIR' — instead of a format.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/components/ToolbarMenu.tsx": {
+   "hash": "63ed7cf270e4f9c6bab215dc8b80fed581368171",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/components/TrackPicker.tsx": {
+   "hash": "b54d53229e350137890438ef34cd7e3ffb49dcb4",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "TrackPicker (PopoverTrigger Button title)",
+     "line": 67,
+     "promise": "App-wide convention: every advertised key hint names the key that performs exactly that control's action - ToolButton builds `${label} (${shortcut})` and all usages comply ('o' opens the songbooks dialog, 'l' cycles layout, '-'/'+' zoom, Space play/pause, 'c' copies the link); the Tracks title therefore promises t opens the picker.",
+     "input": "Read the trigger tooltip 'Tracks: All N tracks (t)', then press t expecting the track picker to open.",
+     "actual": "'t' is bound to toggleTracks -> score.toggleFirstTrackOnly (shortcuts.ts:85, App.tsx:151), which flips rendering to first-track-only without opening anything; with the popover open it silently changes the checkboxes behind it.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  }
+ }
+}

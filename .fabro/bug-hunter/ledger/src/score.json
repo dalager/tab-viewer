@@ -1,0 +1,95 @@
+{
+ "version": 1,
+ "files": {
+  "src/score/bounds.ts": {
+   "hash": "ad61d1c881f006611f569ea3f60ecd38251cd0ba",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "barStarts",
+     "line": 67,
+     "promise": "Return where each master bar starts along the scroll axis (comment line 57); the sibling computeSystemTops guards the very same realBounds data with .filter((y) => Number.isFinite(y)) at line 53, and paging.firstVisibleBar consumes these values directly.",
+     "input": "Any bar whose realBounds.x or realBounds.y is NaN or Infinity (alphaTab leaves bounds unset or infinite for placeholder/unrendered systems before layout settles).",
+     "actual": "barStarts passes non-finite values through unfiltered; in firstVisibleBar (paging.ts:81) `bar.start >= fold` is false for NaN so that bar is silently never reported visible, and true forever for Infinity so an infinite bar wins whenever it has the lowest index, corrupting the visible-bar index callers use for cursor and link positioning.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/score/metadata.ts": {
+   "hash": "b27e749239fed3c3b6342281bfc74a96de4bcfc2",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/score/paging.ts": {
+   "hash": "e3016f11c9af26f7a2bba6c90d8890d285042194",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "firstVisibleBar",
+     "line": 77,
+     "promise": "Doc comment: 'Index of the first master bar that starts at or past `scrollPosition`... Falls back to 0 without bars.' The 0 fallback is explicitly tied to the no-bars case; nothing promises bar 0 when bars exist but none starts at or past the scroll position.",
+     "input": "bars = [{index:0,start:0},{index:5,start:2000}] with scrollPosition = 3000, i.e. any scroll position past every bar start (deep/near-bottom scroll where the trailing space after the last bar exceeds clientHeight + VISIBLE_TOLERANCE_PX, plausible with short viewports or heavy trailing margins).",
+     "actual": "Returns 0: no bar satisfies `bar.start >= fold`, `first` stays null, and `return first ?? 0` reports master bar index 0 as the bar at the top of the view although bar index 5 is the one in view. Through the caller chain (useScoreDisplay.topVisibleBar -> App.barInView -> useCopyLink) this makes 'copy link' produce a permanent link naming bar 1 instead of the bar actually shown, whenever currentBar() is null (nothing played yet).",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/score/programs.ts": {
+   "hash": "cb544ba66749d769e8873ddeea5522608262cc7b",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/score/range.ts": {
+   "hash": "4de6d8be0dad9b677a108cefa5b48611acb907bf",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "barRangeOf",
+     "line": 27,
+     "promise": "BarRange is 'Bars (0-based, both ends included) a selection covers'; the Toolbar chip renders 'Bars first+1–last+1' to match what alphaTab highlights and limits playback to.",
+     "input": "A drag-selection released on a very short note (< 50 ticks at alphaTab's 960 tpq, e.g. a 32nd/64th just after a barline): alphaTab's applyPlaybackRangeFromHighlight always sets playbackRange.endTick = masterBarStart + beatEnd − 50, which can land before the selected bar's own start tick, e.g. {startTick: 0, endTick: 3820} against bar starts [0, 3840, 7680].",
+     "actual": "barAt(starts, 3820) returns 0, giving {first: 0, last: 0}: the chip shows 'Bar 1' although the drag highlight extends into bar 2, so the displayed coverage disagrees with both the highlight and the audible selection.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  },
+  "src/score/settings.ts": {
+   "hash": "24f8f6d4ec4ee0cff20fb2db8a79d1c7a36d227c",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": []
+  },
+  "src/score/tracks.ts": {
+   "hash": "f69ee83f2105feeec4d7fdd74b251bb1c8fc0c44",
+   "reviews": 1,
+   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "claims": [
+    {
+     "function": "describeSelection",
+     "line": 47,
+     "promise": "Docstring: 'How many tracks are shown, and the label saying so'. The tracks.length===0 case is special-cased for the label ('No tracks'), so count should stay consistent with zero shown tracks.",
+     "input": "describeSelection([], new Set([2])) - zero tracks but a non-empty selection; related variant describeSelection(shown(1), new Set([7])).",
+     "actual": "Returns {count: '1/0', label: 'No tracks'} - the count claims 1 of 0 tracks shown because the zero-track guard covers only the label ternary, not count; likewise selected.size === tracks.length is trusted as 'all' without checking the indexes belong to tracks (reports 'All 1 track' for a foreign index).",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+    }
+   ]
+  }
+ }
+}
