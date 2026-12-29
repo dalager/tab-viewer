@@ -30,7 +30,15 @@ function openDb(): Promise<IDBDatabase> {
       }
     }
   }
-  return request(req)
+  return new Promise((resolve, reject) => {
+    // Another tab may still hold a connection at the previous database
+    // version: per spec the open fires `blocked` and waits for that tab to
+    // close, and nothing here closes other tabs' connections. Fail loudly
+    // instead of leaving every caller of withStore waiting forever.
+    req.onblocked = () =>
+      reject(new Error('IndexedDB upgrade is blocked by another tab; close it and try again'))
+    request(req).then(resolve, reject)
+  })
 }
 
 export async function withStore<T>(
