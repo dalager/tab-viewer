@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { resolveCollection } from '@/lib/collectionClient'
 import { withoutAddCollection } from '@/lib/permalink'
 import {
@@ -30,16 +30,25 @@ interface AddContext {
   setSaved: (update: (prev: SavedCollection[]) => SavedCollection[]) => void
   setError: (message: string | null) => void
   setAdding: (adding: boolean) => void
+  /** How many removes had been recorded when this was called. */
+  countRemoves: () => number
+  /** Whether the collection was removed after turn `since`. */
+  removedAfter: (url: string, since: number) => boolean
 }
 
 /** Fetches what was typed or linked and saves it if it is a collection; true once saved. */
 async function addCollection(input: string, ctx: AddContext): Promise<boolean> {
+  // Remember how many removes had happened so far. A remove that lands while
+  // this fetch is in flight has the last word: the user took the collection off
+  // on purpose, so completing the add must not put it back.
+  const startedAt = ctx.countRemoves()
   const outcome = await resolveCollection(input, window.location.origin)
   ctx.setAdding(false)
   if ('error' in outcome) {
     ctx.setError(`Could not add collection: ${outcome.error}`)
     return false
   }
+  if (ctx.removedAfter(outcome.saved.url, startedAt)) return false
   ctx.setError(null)
   ctx.setSaved((prev) => withAdded(prev, outcome.saved))
   return true
@@ -55,13 +64,27 @@ export function useCollections(linked: string | null): UseCollections {
   const [error, setError] = useState<string | null>(null)
   // True from the first render for a linked collection, like a book to start with.
   const [adding, setAdding] = useState(linked !== null)
+  // Each remove takes the next turn number for its URL, so an add still in
+  // flight can tell whether a remove overtook it.
+  const removeSeq = useRef(0)
+  const removedAt = useRef(new Map<string, number>())
 
   useEffect(() => {
     localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(saved))
   }, [saved])
 
   /** Callers set `adding` themselves; the startup effect must not set state synchronously. */
-  const run = useCallback((input: string) => addCollection(input, { setSaved, setError, setAdding }), [])
+  const run = useCallback(
+    (input: string) =>
+      addCollection(input, {
+        setSaved,
+        setError,
+        setAdding,
+        countRemoves: () => removeSeq.current,
+        removedAfter: (url, since) => (removedAt.current.get(url) ?? 0) > since,
+      }),
+    [],
+  )
 
   const add = useCallback(
     (input: string) => {
@@ -81,6 +104,8 @@ export function useCollections(linked: string | null): UseCollections {
   }, [linked])
 
   const remove = useCallback((url: string) => {
+    removeSeq.current += 1
+    removedAt.current.set(url, removeSeq.current)
     setSaved((prev) => without(prev, url))
   }, [])
 
