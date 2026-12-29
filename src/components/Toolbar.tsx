@@ -129,7 +129,7 @@ function CopyLinkButton({
     <ToolButton
       icon={linkCopied ? Check : Link}
       label={linkCopied ? 'Link copied' : 'Copy link'}
-      title={linkBlocked ?? 'Copy link to this bar (c)'}
+      title={linkBlocked ?? (linkCopied ? 'Link copied (c)' : 'Copy link to this bar (c)')}
       onClick={onCopyLink}
       disabled={linkBlocked !== null}
     />
