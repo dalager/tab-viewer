@@ -156,7 +156,16 @@ function ExportForm({ tabs, bookName, favorites, onSaveAndOpen, onDone }: Export
           type="button"
           variant="outline"
           disabled={!canExport}
-          onClick={() => void run(false, onSaveAndOpen)}
+          onClick={() =>
+            void run(false, async (file) => {
+              // openBook resolves false instead of throwing when storing or
+              // opening failed; surface that here so the dialog does not close
+              // as if the book were saved and switched to.
+              if ((await onSaveAndOpen(file)) === false) {
+                throw new Error('the songbook could not be stored or opened')
+              }
+            })
+          }
           title="Keep the new songbook in this browser and switch to it"
         >
           Save &amp; open
