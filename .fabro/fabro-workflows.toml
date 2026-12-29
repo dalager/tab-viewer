@@ -1,0 +1,24 @@
+# What the shared Fabro workflows (bug-hunter, bug-fixer) may rely on in this
+# repository. They read this file from the commit a run starts from, and a
+# run refuses a repository without it.
+version = 1
+
+# Every check must pass on main, from a clean copy after `npm ci`. A fix is
+# offered only when they all still pass. `npm run build` is not used: it
+# would first download the soundfont.
+[checks]
+lint  = "npm run lint"
+types = "npx tsc -b"
+test  = "npm test"
+build = "npx vite build"
+
+[fix]
+# The only folders a fix may change.
+source = ["src"]
+# Generated shadcn code below them. A bug there is fixed by hand.
+keep_out = ["src/components/ui"]
+# Every fix adds one regression test, in a file of its own. A .tsx file may
+# hold a test with or without JSX.
+test = "tests/issue-{issue}.test.tsx"
+# How to run that one file.
+run_test = "npx vitest run {file}"

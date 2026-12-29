@@ -4,6 +4,9 @@
   "license": "MIT",
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -41,6 +44,7 @@
     "@coderline/alphatab-vite": "^1.8.4",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@playwright/test": "^1.63.0",
+    "@testing-library/react": "16.3.3",
     "@types/istanbul-lib-coverage": "^2.0.6",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
@@ -53,6 +57,7 @@
     "istanbul-lib-report": "^3.0.1",
     "istanbul-lib-source-maps": "^5.0.6",
     "istanbul-reports": "^3.2.0",
+    "jsdom": "31.3.0",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
