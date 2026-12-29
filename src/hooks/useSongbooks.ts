@@ -97,7 +97,13 @@ function deleteIfLocal(url: string): void {
 
 /** Whether `url` names the book that is already open. */
 function isOpen(open: Songbook | null, url: string): open is Songbook {
-  return open !== null && absoluteBookUrl(url) === open.url
+  if (open === null) return false
+  try {
+    return absoluteBookUrl(url) === open.url
+  } catch {
+    // A malformed url cannot name the open book; the load path reports it.
+    return false
+  }
 }
 
 /**
