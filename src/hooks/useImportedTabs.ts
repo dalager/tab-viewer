@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   deleteImported,
   importedRecord,
@@ -76,6 +76,24 @@ function withoutImport(tabs: TabEntry[], id: string): TabEntry[] {
 }
 
 /**
+ * The records as listed, with the changes made while the listing was in
+ * flight applied on top. An IndexedDB transaction snapshots the store when
+ * it is created, so the listing cannot know of a piece imported meanwhile —
+ * its entry is already in state — nor forget a piece deleted meanwhile.
+ * Both changes have the last word over the stale snapshot.
+ */
+function listedWith(records: ImportedRecord[], prev: TabEntry[], deleted: Set<string>): TabEntry[] {
+  const inState = new Map(prev.map((t) => [t.id, t]))
+  // A piece whose put landed before the transaction was created is already
+  // in state: keep that entry rather than listing it a second time.
+  const listed = records
+    .filter((r) => !deleted.has(r.id))
+    .map((r) => inState.get(r.id) ?? toEntry(r))
+  const listedIds = new Set(listed.map((t) => t.id))
+  return [...listed, ...prev.filter((t) => !listedIds.has(t.id))]
+}
+
+/**
  * User-imported pieces, persisted in IndexedDB so they survive a reload.
  *
  * Each file is held in memory as a blob URL: they are small (a few hundred KB
@@ -85,6 +103,10 @@ export function useImportedTabs(): UseImportedTabs {
   const [imported, setImported] = useState<TabEntry[]>([])
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Ids deleted while the initial listing was in flight: its transaction
+  // snapshotted the store before the deletes committed, so without this the
+  // late listing would put the deleted pieces back.
+  const deletedInFlight = useRef(new Set<string>())
 
   useEffect(() => {
     let cancelled = false
@@ -92,7 +114,7 @@ export function useImportedTabs(): UseImportedTabs {
       .then((records) => {
         if (cancelled) return
         records.sort((a, b) => a.addedAt - b.addedAt)
-        setImported(records.map(toEntry))
+        setImported((prev) => listedWith(records, prev, deletedInFlight.current))
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(errorMessage(e))
@@ -119,6 +141,7 @@ export function useImportedTabs(): UseImportedTabs {
       setError(errorMessage(e))
       return
     }
+    deletedInFlight.current.add(id)
     setImported((prev) => withoutImport(prev, id))
   }, [])
 
