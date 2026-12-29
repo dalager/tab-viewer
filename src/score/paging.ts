@@ -50,7 +50,9 @@ export function pageBy(
         : // first boundary at or below it
           tops.reduce<number | null>((best, y) => (best === null && y >= naive ? y : best), null)
 
-    if (candidate !== null && Math.abs(candidate - viewport.scrollTop) >= DEAD_ZONE_PX) {
+    // A snap counts only when it moves in the requested direction: a boundary
+    // behind the fold would scroll backwards, so keep the proportional target.
+    if (candidate !== null && (candidate - viewport.scrollTop) * direction >= DEAD_ZONE_PX) {
       target = candidate
     }
   }
