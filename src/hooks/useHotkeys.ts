@@ -72,6 +72,9 @@ export function matchShortcut<A extends string>(
  * Suppressed inside text inputs and when Ctrl/Cmd/Alt is held, except for
  * shortcuts that explicitly opt in. Handled keys get preventDefault() so
  * PageDown does not also scroll natively.
+ *
+ * Space is left to a button reached with Tab, which it activates. A button that
+ * merely kept the focus after a click does not get it: there Space still plays.
  */
 export function useHotkeys<A extends string>(
   shortcuts: readonly Shortcut<A>[],
@@ -86,7 +89,16 @@ export function useHotkeys<A extends string>(
   })
 
   useEffect(() => {
+    // Whether the focus was last moved by Tab rather than by a click or a tap.
+    let tabbed = false
+    const onPointerDown = () => {
+      tabbed = false
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') tabbed = true
+      if (event.key === ' ' && tabbed && event.target instanceof HTMLButtonElement) return
+
       const { actions, overlayOpen } = latest.current
       const shortcut = matchShortcut(shortcuts, event, overlayOpen)
       if (!shortcut) return
@@ -96,6 +108,11 @@ export function useHotkeys<A extends string>(
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // Capturing, so that a handler that stops the event does not hide it.
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+    }
   }, [shortcuts])
 }
