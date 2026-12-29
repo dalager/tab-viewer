@@ -42,10 +42,10 @@
      "promise": "The addon renders with cursor-text so clicking it should focus the group's control, and the family ships InputGroupTextarea plus block-start/block-end variants laid out for stacked textareas.",
      "input": "An InputGroup whose control is an InputGroupTextarea, with an InputGroupAddon inside; user clicks the addon.",
      "actual": "The handler queries only 'input' (querySelector(\"input\")), so for textarea-based groups nothing gets focused and the click silently does nothing.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as unreachable: Clicking an InputGroupAddon is meant to move focus into the group's control, but the handler at src/components/ui/input-group.tsx:61 queries only 'input', so a group built with InputGroupTextarea (which the component family ships alongside block-start/block-end stacking variants) shows cursor-text yet absorbs the click without focusing anything. However, no code in the app ever builds such a group: the sole consumer, the command-palette search in src/components/ui/comma",
      "tries": 0,
-     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
     }
    ]
   },
