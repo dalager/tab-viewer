@@ -204,14 +204,10 @@ function useTarget(startLink: Permalink) {
   const [target, setTarget] = useState<PieceTarget | null>(
     () => targetOf(startLink) ?? storedTarget(),
   )
-  // Counts the selection requests: bumped by select() alone, so changes to
-  // the pieces list around the open piece never read as a fresh request.
-  const [requests, setRequests] = useState(0)
   const select = useCallback((piece: PieceTarget) => {
     setTarget({ id: piece.id, book: piece.book })
-    setRequests((count) => count + 1)
   }, [])
-  return { target, setTarget, select, requests }
+  return { target, setTarget, select }
 }
 
 /**
@@ -259,21 +255,9 @@ interface PieceSelectionOptions {
  */
 export function usePieceSelection(options: PieceSelectionOptions) {
   const { startLink, tabs, bookUrl, settled, loadBook, renderVersion, seekToBar } = options
-  const { target, setTarget, select, requests } = useTarget(startLink)
+  const { target, setTarget, select } = useTarget(startLink)
   const selectedIndex = useMemo(() => tabs.findIndex((t) => sameTarget(t, target)), [tabs, target])
-  // The open entry itself, kept referentially stable while it stays the same
-  // piece: mutations of the list around it (removing an unrelated import
-  // filters into a new array keeping surviving entries' identities) leave it
-  // untouched, so they are not a selection request and must not reload it.
-  const selectedEntry = selectedIndex >= 0 ? tabs[selectedIndex] : null
-  // A copy made per selection request, not the entry read out of `tabs`:
-  // re-picking the open piece must still reach the caller as a change, so
-  // the score reloads from its top and a piece whose load failed retries
-  // when picked again.
-  const selected = useMemo(
-    () => (selectedEntry ? { ...selectedEntry } : null),
-    [selectedEntry, requests],
-  )
+  const selected = tabs[selectedIndex] ?? null
   const selectedBook = linkedBook(selected)
 
   // Fall back rather than show nothing once imports and the songbook have
