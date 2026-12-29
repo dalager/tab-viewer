@@ -178,23 +178,45 @@ export function parseSongbook(json: unknown, bookUrl: URL, resolveFrom = bookUrl
   }
 }
 
+/** Decodes percent escapes, or null when one is malformed, like "c%zz". */
+function safeDecode(name: string): string | null {
+  try {
+    return decodeURIComponent(name)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The zip entries a packed song's href can name, in the order they are looked
+ * up. The first is the name the URL parser keeps before the first '?' or '#':
+ * the entry every build has looked up, kept first so those books keep loading.
+ * The second is the whole name the href carries, for files whose name really
+ * holds '#' or '?', which would otherwise end the parsed pathname and miss
+ * the entry. An href off the placeholder origin names no entry at all.
+ */
+function entriesFor(file: string): string[] {
+  if (!file.startsWith(`${ZIP_ORIGIN}/`)) return []
+  const cut = decodeURIComponent(new URL(file).pathname.slice(1))
+  const whole = safeDecode(file.slice(ZIP_ORIGIN.length + 1))
+  return whole === null ? [cut] : [cut, whole]
+}
+
 /** Parse a .sbk and point each packed song at a blob URL holding its bytes. */
 function openSbk(bytes: Uint8Array, bookUrl: URL): Songbook {
   const { manifest, root, read } = unpackSongbook(bytes)
   const book = parseSongbook(manifest, bookUrl, new URL(root, `${ZIP_ORIGIN}/`))
 
-  const entryOf = (file: string) =>
-    file.startsWith(`${ZIP_ORIGIN}/`) ? decodeURIComponent(new URL(file).pathname.slice(1)) : null
-  const wanted = new Set(book.tabs.map((t) => entryOf(t.file)).filter((n) => n !== null))
+  const wanted = new Set(book.tabs.flatMap((t) => entriesFor(t.file)))
   const files = read(wanted)
 
   const blobUrls: string[] = []
   for (const tab of book.tabs) {
-    const entry = entryOf(tab.file)
-    if (entry === null) continue
-    const data = files[entry]
-    if (!data) throw new Error(`"${tab.title}": ${entry} is not in the songbook file`)
-    tab.file = URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>]))
+    const candidates = entriesFor(tab.file)
+    if (candidates.length === 0) continue
+    const entry = candidates.find((name) => files[name])
+    if (!entry) throw new Error(`"${tab.title}": ${candidates[0]} is not in the songbook file`)
+    tab.file = URL.createObjectURL(new Blob([files[entry] as Uint8Array<ArrayBuffer>]))
     blobUrls.push(tab.file)
   }
   book.release = () => blobUrls.forEach((u) => URL.revokeObjectURL(u))
