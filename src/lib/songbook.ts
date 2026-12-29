@@ -130,7 +130,12 @@ function songUrl(song: Record<string, unknown>, { index, resolveFrom }: SongCont
 
   let url: URL
   try {
-    url = new URL(rawUrl, resolveFrom)
+    // A bare "%" is no escape: the parser keeps it verbatim, and every decode
+    // of the pathname afterwards — the file name, a zip entry — then throws
+    // "URI malformed" and aborts the whole book. Escape a stray "%" before
+    // parsing so the pathname stays valid encoding; real escapes are left
+    // untouched, and the entry names decode back to what was written.
+    url = new URL(rawUrl.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'), resolveFrom)
   } catch {
     throw new Error(`${where}: invalid url "${rawUrl}"`)
   }
@@ -145,7 +150,15 @@ function parseSong(song: unknown, context: SongContext): TabEntry {
   const n = context.index + 1
   if (!isRecord(song)) throw new Error(`song ${n}: expected an object`)
   const url = songUrl(song, context)
-  const stem = fileStem(url)
+  let stem: string
+  try {
+    stem = fileStem(url)
+  } catch {
+    // fileStem decodes the last path segment, and the decoder refuses an
+    // escape it cannot spell (one that is not valid UTF-8): name the song
+    // like every other bad one instead of aborting the book opaquely.
+    throw new Error(`song ${n}: malformed percent escape in "${url.pathname}"`)
+  }
 
   return {
     book: context.book,
@@ -197,7 +210,10 @@ function safeDecode(name: string): string | null {
  */
 function entriesFor(file: string): string[] {
   if (!file.startsWith(`${ZIP_ORIGIN}/`)) return []
-  const cut = decodeURIComponent(new URL(file).pathname.slice(1))
+  const raw = new URL(file).pathname.slice(1)
+  // A name the decoder refuses — a stray "%", or an escape that is not valid
+  // UTF-8 — is looked up as written: that is the name a zip holds for it.
+  const cut = safeDecode(raw) ?? raw
   const whole = safeDecode(file.slice(ZIP_ORIGIN.length + 1))
   return whole === null ? [cut] : [cut, whole]
 }
