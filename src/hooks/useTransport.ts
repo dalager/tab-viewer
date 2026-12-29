@@ -57,6 +57,7 @@ function park({ instance, cursor, showCursor }: CursorContext, index: number): v
 function resetCursor(ctx: CursorContext): void {
   ctx.cursor.bar = null
   ctx.cursor.linkedBar = null
+  ctx.cursor.scrollAfterSeek = null
   ctx.showCursor(false)
 }
 
