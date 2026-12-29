@@ -106,6 +106,16 @@ function isOpen(open: Songbook | null, url: string): open is Songbook {
   }
 }
 
+/** Whether two urls name the same book, whichever way each was spelled. */
+function sameBook(one: string, two: string): boolean {
+  try {
+    return absoluteBookUrl(one) === absoluteBookUrl(two)
+  } catch {
+    // Like isOpen a malformed url names no book, but it still matches itself.
+    return one === two
+  }
+}
+
 /**
  * Books loaded before, most recent first, kept in localStorage. Also marks
  * this browser as visited, which is what first-visit detection reads next to it.
@@ -229,6 +239,8 @@ export function useSongbooks(linkedBook: string | null): UseSongbooks {
 
   // Guards against a slow response overwriting a book picked after it.
   const loadToken = useRef(0)
+  // The load still in flight (its url and token), so forget can discard it too.
+  const inflight = useRef<{ url: string; token: number } | null>(null)
 
   const fail = useCallback((message: string) => {
     setStatus('error')
@@ -243,7 +255,9 @@ export function useSongbooks(linkedBook: string | null): UseSongbooks {
   const run = useCallback(
     async (url: string): Promise<Songbook | null> => {
       const token = ++loadToken.current
+      inflight.current = { url, token }
       const outcome = await loadLatest(url, () => token === loadToken.current)
+      if (inflight.current?.token === token) inflight.current = null
       if (!outcome) return null
       if ('error' in outcome) {
         fail(outcome.error)
@@ -292,6 +306,13 @@ export function useSongbooks(linkedBook: string | null): UseSongbooks {
   const forget = useCallback(
     (url: string) => {
       if (url === activeRef.current?.url) unload()
+      else if (inflight.current && sameBook(inflight.current.url, url)) {
+        // A load for this book is still settling: discard it, like unload does.
+        loadToken.current++
+        inflight.current = null
+        setStatus(activeRef.current ? 'ready' : 'idle')
+        setError(null)
+      }
       drop(url)
     },
     [activeRef, unload, drop],
