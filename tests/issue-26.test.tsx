@@ -1,120 +1,106 @@
 // @vitest-environment jsdom
-// Issue #26: Space is the activation key of a focused button or checkbox-like
-// control, so the app's shortcuts must not claim it from one — a matched
-// shortcut is preventDefault()ed, which cancels the control's own activation.
-// What the matcher owes its caller: a Space press aimed at such a control runs
-// no action and prevents nothing, while the very same press aimed at anything
-// else still runs play/pause, and the control's other keys still work.
+// Issue #26: Space activates a focused button, so the app's play/pause must not
+// claim it from a button reached with Tab: a claimed key is preventDefault()ed,
+// which cancels the button's own activation. A button that only kept the focus
+// after a click is another matter: click a piece, press Space, and it plays.
 
 import { cleanup, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { matchShortcut, useHotkeys } from '@/hooks/useHotkeys'
-import type { Shortcut } from '@/hooks/useHotkeys'
-import { SHORTCUTS } from '@/shortcuts'
-import type { ShortcutAction } from '@/shortcuts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useHotkeys } from '@/hooks/useHotkeys'
+import { SHORTCUTS, type ShortcutActions } from '@/shortcuts'
+
+const playPause = vi.fn()
+const halfPageDown = vi.fn()
+
+/** The app's own shortcuts; only the two actions these tests press do anything. */
+function shortcutActions(): ShortcutActions {
+  const actions = {} as ShortcutActions
+  for (const shortcut of SHORTCUTS) actions[shortcut.action] = () => {}
+  return { ...actions, playPause, halfPageDown }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  renderHook(() => useHotkeys(SHORTCUTS, shortcutActions(), false))
+})
 
 // Vitest's afterEach is not a global here, so React Testing Library cannot
 // unmount what a test rendered by itself.
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  document.body.replaceChildren()
+})
 
-/** What the browser sends when `key` goes down while `target` holds focus. */
-function press(key: string, target: EventTarget): string | undefined {
-  const event = { key, target, ctrlKey: false, metaKey: false, altKey: false }
-  return matchShortcut(SHORTCUTS, event, false)?.action
-}
-
-/** An element as the browser would have built it, with the given attributes. */
-function element(tag: string, attrs: Record<string, string> = {}): HTMLElement {
+/** A control on the page, with the given attributes. */
+function control(tag: string, attrs: Record<string, string> = {}): HTMLElement {
   const node = document.createElement(tag)
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
   document.body.append(node)
   return node
 }
 
-/** The controls whose own activation key is Space, and how the app builds them. */
-const SPACE_CONTROLS: ReadonlyArray<[string, () => HTMLElement]> = [
-  ['a toolbar or mute button', () => element('button')],
-  ['the Radix track checkbox', () => element('button', { role: 'checkbox' })],
-  ['a checkbox-role widget', () => element('div', { role: 'checkbox' })],
-  ['a switch-role widget', () => element('div', { role: 'switch' })],
-  ['a menuitemcheckbox-role widget', () => element('div', { role: 'menuitemcheckbox' })],
-]
+/** A key press on whatever has the focus, as the browser delivers it. */
+function press(key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  const target = document.activeElement ?? document.body
+  target.dispatchEvent(event)
+  return event
+}
 
-describe('the matcher with a Space-activated control focused (#26)', () => {
-  it.each(SPACE_CONTROLS)('leaves Space to %s, whose activation key it is', (_what, make) => {
-    expect(press(' ', make())).toBeUndefined()
-  })
+/** jsdom does not move the focus on Tab, so that part is done by hand. */
+function tabTo(node: HTMLElement): void {
+  press('Tab')
+  node.focus()
+}
 
-  it('still claims Space wherever no control owns it', () => {
-    expect(press(' ', document.body)).toBe('playPause')
-    expect(press(' ', element('div'))).toBe('playPause')
-  })
+function click(node: HTMLElement): void {
+  node.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  node.focus()
+  node.click()
+}
 
-  it('claims the control’s other keys as always', () => {
-    const button = element('button')
-    expect(press('j', button)).toBe('halfPageDown')
-    expect(press('PageDown', button)).toBe('pageDown')
-    // Enter has no binding, so it is left to the control natively.
-    expect(press('Enter', button)).toBeUndefined()
-  })
+describe('Space with a button focused (#26)', () => {
+  it.each([
+    ['a button', {}],
+    ['a track checkbox, which is a button too', { role: 'checkbox' }],
+  ])('is left to %s reached with Tab', (_what, attrs) => {
+    tabTo(control('button', attrs))
 
-  it('keeps claiming Space on a playback slider, and holding it back in a field', () => {
-    expect(press(' ', element('input', { type: 'range' }))).toBe('playPause')
-    expect(press(' ', element('input', { type: 'text' }))).toBeUndefined()
-    expect(press(' ', element('textarea'))).toBeUndefined()
-  })
-})
-
-describe('the window listener with a control focused (#26)', () => {
-  /** The app's real bindings for one action, narrowed to what the test needs. */
-  const bindingsFor = <A extends ShortcutAction>(action: A): readonly Shortcut<A>[] =>
-    SHORTCUTS.filter((shortcut): shortcut is Shortcut<A> => shortcut.action === action)
-
-  /** A press on the focused control, delivered the way the browser delivers it. */
-  function deliverTo(target: HTMLElement, key: string): KeyboardEvent {
-    target.focus()
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-    target.dispatchEvent(event)
-    return event
-  }
-
-  it('does not run play/pause, or prevent the press, for Space on a focused button', () => {
-    const playPause = vi.fn()
-    renderHook(() => useHotkeys(bindingsFor('playPause'), { playPause }, false))
-
-    const event = deliverTo(element('button'), ' ')
-
+    expect(press(' ').defaultPrevented).toBe(false)
     expect(playPause).not.toHaveBeenCalled()
-    expect(event.defaultPrevented).toBe(false)
   })
 
-  it('does not run play/pause, or prevent the press, for Space on a focused track checkbox', () => {
-    const playPause = vi.fn()
-    renderHook(() => useHotkeys(bindingsFor('playPause'), { playPause }, false))
+  it('plays after a click on a button, which keeps the focus', () => {
+    click(control('button'))
 
-    const event = deliverTo(element('button', { role: 'checkbox' }), ' ')
-
-    expect(playPause).not.toHaveBeenCalled()
-    expect(event.defaultPrevented).toBe(false)
-  })
-
-  it('still runs play/pause, and stops the page scrolling, for Space aimed at nothing', () => {
-    const playPause = vi.fn()
-    renderHook(() => useHotkeys(bindingsFor('playPause'), { playPause }, false))
-
-    const event = deliverTo(document.body, ' ')
-
+    expect(press(' ').defaultPrevented).toBe(true)
     expect(playPause).toHaveBeenCalledOnce()
-    expect(event.defaultPrevented).toBe(true)
   })
 
-  it('still runs the control’s other shortcuts, with preventDefault', () => {
-    const halfPageDown = vi.fn()
-    renderHook(() => useHotkeys(bindingsFor('halfPageDown'), { halfPageDown }, false))
+  it('goes by how the focus moved last', () => {
+    const first = control('button')
+    const second = control('button')
 
-    const event = deliverTo(element('button'), 'j')
+    tabTo(first)
+    click(second)
+    press(' ')
+    expect(playPause).toHaveBeenCalledOnce()
 
+    tabTo(first)
+    press(' ')
+    expect(playPause).toHaveBeenCalledOnce()
+  })
+
+  it('plays after Tab when the focus is not on a button', () => {
+    tabTo(control('input', { type: 'range' }))
+    press(' ')
+    expect(playPause).toHaveBeenCalledOnce()
+  })
+
+  it('takes no other shortcut away from a button reached with Tab', () => {
+    tabTo(control('button'))
+
+    expect(press('j').defaultPrevented).toBe(true)
     expect(halfPageDown).toHaveBeenCalledOnce()
-    expect(event.defaultPrevented).toBe(true)
   })
 })

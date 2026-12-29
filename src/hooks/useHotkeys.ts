@@ -43,33 +43,9 @@ function isTypingTarget(target: EventTarget | null, key: string): boolean {
   return tag === 'textarea' || tag === 'select' || target.isContentEditable
 }
 
-/** ARIA roles the browser presses or toggles with Space, like a native button. */
-const SPACE_ACTIVATED_ROLES = new Set([
-  'button',
-  'checkbox',
-  'menuitemcheckbox',
-  'menuitemradio',
-  'option',
-  'switch',
-])
-
-/**
- * Whether Space is the activation key of the focused element: a <button>, or
- * an element wearing a role the browser presses or toggles with Space. The
- * app's shortcuts must not claim that key from such a control — claiming it
- * means preventDefault(), which cancels the control's own activation.
- */
-function usesSpaceAsActivationKey(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  if (target.tagName.toLowerCase() === 'button') return true
-  const role = target.getAttribute?.('role')
-  return typeof role === 'string' && SPACE_ACTIVATED_ROLES.has(role)
-}
-
 /**
  * The shortcut a key press triggers, or undefined when none applies: typing in
- * a field and holding Ctrl/Cmd/Alt suppress shortcuts that do not opt in, and
- * Space on a focused button-like control belongs to that control.
+ * a field and holding Ctrl/Cmd/Alt suppress shortcuts that do not opt in.
  */
 export function matchShortcut<A extends string>(
   shortcuts: readonly Shortcut<A>[],
@@ -78,10 +54,6 @@ export function matchShortcut<A extends string>(
 ): Shortcut<A> | undefined {
   const typing = isTypingTarget(event.target, event.key)
   const modified = event.ctrlKey || event.metaKey || event.altKey
-  // Space is a focused button's or checkbox-like control's own activation
-  // key: claiming it would preventDefault() the press and cancel the
-  // control's activation, so no shortcut matches it there.
-  if (event.key === ' ' && usesSpaceAsActivationKey(event.target)) return undefined
 
   return shortcuts.find((shortcut) => {
     if (!shortcut.keys.includes(event.key)) return false
@@ -100,6 +72,9 @@ export function matchShortcut<A extends string>(
  * Suppressed inside text inputs and when Ctrl/Cmd/Alt is held, except for
  * shortcuts that explicitly opt in. Handled keys get preventDefault() so
  * PageDown does not also scroll natively.
+ *
+ * Space is left to a button reached with Tab, which it activates. A button that
+ * merely kept the focus after a click does not get it: there Space still plays.
  */
 export function useHotkeys<A extends string>(
   shortcuts: readonly Shortcut<A>[],
@@ -114,7 +89,16 @@ export function useHotkeys<A extends string>(
   })
 
   useEffect(() => {
+    // Whether the focus was last moved by Tab rather than by a click or a tap.
+    let tabbed = false
+    const onPointerDown = () => {
+      tabbed = false
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') tabbed = true
+      if (event.key === ' ' && tabbed && event.target instanceof HTMLButtonElement) return
+
       const { actions, overlayOpen } = latest.current
       const shortcut = matchShortcut(shortcuts, event, overlayOpen)
       if (!shortcut) return
@@ -124,6 +108,11 @@ export function useHotkeys<A extends string>(
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // Capturing, so that a handler that stops the event does not hide it.
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+    }
   }, [shortcuts])
 }
