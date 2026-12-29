@@ -74,11 +74,15 @@ export function slugify(value: string): string {
 
 /** Hands out unique ids: the second "air" becomes "air-2", the third "air-3". */
 export function idAllocator(): (base: string) => string {
-  const seen = new Map<string, number>()
+  // Track every id handed out, not just the bases asked for: an explicit id
+  // like "air-2" may be one the allocator itself made for a repeated "air",
+  // and would then be handed out again as if it were fresh.
+  const taken = new Set<string>()
   return (base) => {
-    const count = (seen.get(base) ?? 0) + 1
-    seen.set(base, count)
-    return count === 1 ? base : `${base}-${count}`
+    let id = base
+    for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`
+    taken.add(id)
+    return id
   }
 }
 
