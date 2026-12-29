@@ -24,7 +24,7 @@ import { usePieceSelection } from '@/hooks/usePieceSelection'
 import { useSidebar } from '@/hooks/useSidebar'
 import { useSongbooks } from '@/hooks/useSongbooks'
 import { addCollectionParam, parseLocation } from '@/lib/permalink'
-import type { PieceRef } from '@/lib/pieces'
+import { type PieceRef, pieceKey } from '@/lib/pieces'
 import type { Songbook } from '@/lib/songbook'
 import { SPEED_STEP } from '@/score/settings'
 import { SHORTCUTS, type ShortcutActions } from '@/shortcuts'
@@ -45,18 +45,23 @@ function startOverlay(linkedCollection: string | null): Overlay | null {
   return linkedCollection ? 'songbooks' : null
 }
 
-/** Loads the open piece into the score, starting at its top. */
+/**
+ * Loads the open piece into the score, starting at its top. Returns a way to
+ * do so again, for a piece that failed to load.
+ */
 function useShowPiece(
   score: Pick<UseAlphaTab, 'ready' | 'loadFile'>,
   piece: TabEntry | null,
   viewportRef: React.RefObject<HTMLDivElement | null>,
 ) {
   const { ready, loadFile } = score
-  useEffect(() => {
+  const show = useCallback(() => {
     if (!piece || !ready) return
     void loadFile(piece.file)
     viewportRef.current?.scrollTo({ top: 0 })
   }, [piece, ready, loadFile, viewportRef])
+  useEffect(show, [show])
+  return show
 }
 
 interface ShortcutContext {
@@ -225,12 +230,18 @@ export default function App() {
   })
   const drop = useFileDrop((dropped) => void files.importAll(dropped))
 
-  useShowPiece(score, selected, viewportRef)
+  const showAgain = useShowPiece(score, selected, viewportRef)
 
   const copyLink = () => void link.copy()
   const context = { score, selection, overlay, files, fullscreen, copyLink, toggleSidebar }
-  const pickFromList = (piece: PieceRef) => {
+  // Picking the open piece leaves it as it is, so it plays on. Only if it
+  // failed is it loaded again.
+  const pick = (piece: PieceRef) => {
     select(piece)
+    if (score.error && pieceKey(piece) === selection.selectedKey) showAgain()
+  }
+  const pickFromList = (piece: PieceRef) => {
+    pick(piece)
     sidebar.picked()
   }
   const actions = shortcutActions(context)
@@ -279,7 +290,7 @@ export default function App() {
         )}
       </div>
 
-      <TabCommandPalette tabs={allTabs} {...overlay.dialogProps('palette')} onSelect={select} />
+      <TabCommandPalette tabs={allTabs} {...overlay.dialogProps('palette')} onSelect={pick} />
       <SongbookDialog
         onOpenFile={files.pickFiles}
         songbooks={songbooks}
