@@ -183,8 +183,12 @@ function openSbk(bytes: Uint8Array, bookUrl: URL): Songbook {
   const { manifest, root, read } = unpackSongbook(bytes)
   const book = parseSongbook(manifest, bookUrl, new URL(root, `${ZIP_ORIGIN}/`))
 
+  // Slice the href, whose '#'/'?' suffixes survive verbatim: new URL(file)
+  // would cut the name at them, and the zip holds the full entry name.
   const entryOf = (file: string) =>
-    file.startsWith(`${ZIP_ORIGIN}/`) ? decodeURIComponent(new URL(file).pathname.slice(1)) : null
+    file.startsWith(`${ZIP_ORIGIN}/`)
+      ? decodeURIComponent(file.slice(ZIP_ORIGIN.length + 1))
+      : null
   const wanted = new Set(book.tabs.map((t) => entryOf(t.file)).filter((n) => n !== null))
   const files = read(wanted)
 
