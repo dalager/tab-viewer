@@ -99,7 +99,13 @@ function wholeNumber(value: unknown): number | undefined {
 
 /** What to call a book that gives no name: its file, or else its position. */
 function fallbackName(url: URL, n: number): string {
-  return fileStem(url) || `Book ${n}`
+  try {
+    return fileStem(url) || `Book ${n}`
+  } catch {
+    // A malformed percent escape leaves the file name unreadable; the
+    // position is what is left of the ladder.
+    return `Book ${n}`
+  }
 }
 
 function parseBook(book: unknown, context: BookContext): CollectionBook {
