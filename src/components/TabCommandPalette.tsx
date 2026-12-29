@@ -1,3 +1,4 @@
+import { defaultFilter } from 'cmdk'
 import {
   Command,
   CommandDialog,
@@ -17,6 +18,15 @@ interface TabCommandPaletteProps {
   onSelect: (piece: PieceRef) => void
 }
 
+/**
+ * cmdk scores an item's whole value when filtering, and here the value holds
+ * pieceKey — a book URL plus id that nobody searches by. Score the keywords
+ * (the titles) instead, so search keeps matching titles alone.
+ */
+function filterByTitle(_value: string, search: string, keywords?: string[]): number {
+  return defaultFilter((keywords ?? []).join(' '), search, [])
+}
+
 export function TabCommandPalette({
   tabs,
   open,
@@ -27,9 +37,13 @@ export function TabCommandPalette({
   const bundled = tabs.filter((t) => !isImported(t))
 
   const renderItem = (tab: TabEntry) => (
+    // Titles repeat across tabs, but cmdk identifies items by their value
+    // string, so duplicates would share a highlighted row. pieceKey names
+    // each piece uniquely; the title stays searchable through keywords.
     <CommandItem
       key={pieceKey(tab)}
-      value={tab.title}
+      value={pieceKey(tab)}
+      keywords={[tab.title]}
       onSelect={() => {
         onSelect(tab)
         onOpenChange(false)
@@ -49,7 +63,7 @@ export function TabCommandPalette({
     >
       {/* This shadcn build's CommandDialog does not wrap children in Command,
           so cmdk's context has to be provided here. */}
-      <Command>
+      <Command filter={filterByTitle}>
         <CommandInput placeholder="Search pieces…" />
         <CommandList className="max-h-[60vh]">
           <CommandEmpty>No pieces found.</CommandEmpty>
