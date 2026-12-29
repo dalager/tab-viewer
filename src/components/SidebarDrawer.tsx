@@ -7,16 +7,25 @@ interface SidebarDrawerProps {
 
 /** Holds the piece list: beside the score, or over it with a backdrop that closes it. */
 export function SidebarDrawer({ overlay, onClose, children }: SidebarDrawerProps) {
-  if (!overlay) return children
+  // One tree shape in both modes, so flipping `overlay` restyles the drawer
+  // instead of remounting the list and losing its filter and paging state.
   return (
     <>
-      <button
-        type="button"
-        aria-label="Hide list"
-        onClick={onClose}
-        className="absolute inset-0 z-20 bg-neutral-900/30"
-      />
-      <div className="absolute inset-y-0 left-0 z-30 flex shadow-xl *:max-w-[85vw]">
+      {overlay && (
+        <button
+          type="button"
+          aria-label="Hide list"
+          onClick={onClose}
+          className="absolute inset-0 z-20 bg-neutral-900/30"
+        />
+      )}
+      <div
+        className={
+          overlay
+            ? 'absolute inset-y-0 left-0 z-30 flex shadow-xl *:max-w-[85vw]'
+            : 'contents'
+        }
+      >
         {children}
       </div>
     </>
