@@ -96,11 +96,16 @@ export function usePlayerSettings(api: alphaTab.AlphaTabApi | null): PlayerSetti
     reloadMidi(api)
   }, [api])
 
+  // Reads the ref rather than the state, so two presses inside one React batch
+  // each toggle once, instead of both computing from the same stale value.
+  const metronomeRef = useRef(false)
   const toggleMetronome = useCallback(() => {
     if (!api) return
-    applyMetronome(api, !metronome)
-    setMetronome(!metronome)
-  }, [api, metronome])
+    const next = !metronomeRef.current
+    metronomeRef.current = next
+    applyMetronome(api, next)
+    setMetronome(next)
+  }, [api])
 
   return { metronome, toggleMetronome, speed, setSpeed, nudgeSpeed, guitarOnly, toggleGuitarOnly }
 }
