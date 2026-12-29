@@ -78,8 +78,9 @@ function pieceAfterLoad(loaded: Songbook, open: PieceTarget | null): PieceTarget
 /** The piece `offset` steps from `index`, wrapping around; undefined without pieces. */
 function neighbour(tabs: TabEntry[], index: number, offset: 1 | -1): TabEntry | undefined {
   if (tabs.length === 0) return undefined
-  const base = Math.max(index, 0)
-  return tabs[(base + offset + tabs.length) % tabs.length]
+  // Nothing selected yet (index -1): forward takes the first piece, back the last.
+  if (index < 0) return offset === 1 ? tabs[0] : tabs[tabs.length - 1]
+  return tabs[(index + offset + tabs.length) % tabs.length]
 }
 
 /**
