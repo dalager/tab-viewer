@@ -46,8 +46,8 @@ function startOverlay(linkedCollection: string | null): Overlay | null {
 }
 
 /**
- * Loads the open piece into the score, starting at its top. Returns a way to
- * do so again, for a piece that failed to load.
+ * Loads the open piece into the score, starting at its beginning on both
+ * axes. Returns a way to do so again, for a piece that failed to load.
  */
 function useShowPiece(
   score: Pick<UseAlphaTab, 'ready' | 'loadFile'>,
@@ -58,7 +58,9 @@ function useShowPiece(
   const show = useCallback(() => {
     if (!piece || !ready) return
     void loadFile(piece.file)
-    viewportRef.current?.scrollTo({ top: 0 })
+    // Horizontal layout pages sideways, so reset left as well as top: in Page
+    // layout scrollLeft is always 0 and this changes nothing there.
+    viewportRef.current?.scrollTo({ top: 0, left: 0 })
   }, [piece, ready, loadFile, viewportRef])
   useEffect(show, [show])
   return show
