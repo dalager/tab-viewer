@@ -64,7 +64,9 @@ export function TrackPicker({
           size="sm"
           disabled={tracks.length === 0}
           aria-label={`Tracks: ${label}`}
-          title={`Tracks: ${label} (t)`}
+          // No key hint as ToolButton appends: no shortcut opens this picker,
+          // and 't' toggles first-track-only rendering instead of opening it.
+          title={`Tracks: ${label}`}
           className={tile ? TILE_CLASS : 'px-1.5 tabular-nums pointer-coarse:h-10'}
         >
           <Layers className="size-4" />
