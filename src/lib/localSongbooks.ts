@@ -25,7 +25,12 @@ function idOf(url: string): string {
 
 /** Stores the file and resolves to the book URL that opens it. */
 export async function storeLocalSongbook(file: File): Promise<string> {
-  const id = crypto.randomUUID()
+  // randomUUID is secure-context only, so plain http falls back as it does in
+  // importedTabs.newImportId.
+  const id =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   const record: LocalSongbookRecord = {
     id,
     fileName: file.name,
