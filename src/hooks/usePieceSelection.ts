@@ -182,8 +182,14 @@ function usePopState({ bookUrl, ...rest }: PopStateOptions) {
 
 /** The piece open last time, as stored; older versions stored a bare id. */
 function storedTarget(): PieceTarget | null {
-  const stored = localStorage.getItem(STORAGE_KEY)
-  return stored ? parsePieceKey(stored) : null
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return stored ? parsePieceKey(stored) : null
+  } catch {
+    // Storage can be blocked outright (a sandboxed embed, site data off):
+    // start with no remembered piece rather than let the throw escape render.
+    return null
+  }
 }
 
 /** The piece to open: the one the start link names, or else the one open last time. */
@@ -254,9 +260,13 @@ export function usePieceSelection(options: PieceSelectionOptions) {
 
   const { pendingBar, targetRef } = usePendingBar(startLink, target, renderVersion, seekToBar)
 
-  // Stored with its book, so it reopens in the right one.
+  // Stored with its book, so it reopens in the right one. Remembering is best
+  // effort: a storage that refuses writes must not throw into the commit phase.
   useEffect(() => {
-    if (selected) localStorage.setItem(STORAGE_KEY, pieceKey(selected))
+    if (!selected) return
+    try {
+      localStorage.setItem(STORAGE_KEY, pieceKey(selected))
+    } catch {}
   }, [selected])
 
   useEffect(() => {
