@@ -55,6 +55,9 @@ export default defineConfig({
     // tests/e2e/ holds Playwright specs, run by `npm run test:e2e`; .claude/
     // holds tool fixtures that are not this project's tests.
     exclude: [...configDefaults.exclude, 'tests/e2e/**', '.claude/**'],
+    // Node 25 and later have a localStorage of their own, which hides jsdom's
+    // and does not work in a test. Without it, tests get jsdom's everywhere.
+    execArgv: ['--no-experimental-webstorage'],
     // Istanbul rather than V8, so unit and end-to-end coverage count the same
     // statements and can be merged.
     coverage: {
