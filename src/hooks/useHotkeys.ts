@@ -15,10 +15,32 @@ export interface Shortcut<A extends string = string> {
   action: A
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/**
+ * The keys a focused range slider acts on itself: the HTML spec lets arrows,
+ * PageUp/PageDown, Home and End move its value, so a press on one of those
+ * belongs to the slider rather than to the app's shortcuts.
+ */
+const SLIDER_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+])
+
+function isTypingTarget(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false
   const tag = target.tagName.toLowerCase()
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable
+  if (tag === 'input') {
+    const input = target as HTMLInputElement
+    // Not every input takes typed text: a slider cannot be typed into, so it
+    // holds back only the keys that move it, and the rest belong to the app.
+    return input.type === 'range' ? SLIDER_KEYS.has(key) : true
+  }
+  return tag === 'textarea' || tag === 'select' || target.isContentEditable
 }
 
 /**
@@ -30,7 +52,7 @@ export function matchShortcut<A extends string>(
   event: Pick<KeyboardEvent, 'key' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>,
   overlayOpen: boolean,
 ): Shortcut<A> | undefined {
-  const typing = isTypingTarget(event.target)
+  const typing = isTypingTarget(event.target, event.key)
   const modified = event.ctrlKey || event.metaKey || event.altKey
 
   return shortcuts.find((shortcut) => {
