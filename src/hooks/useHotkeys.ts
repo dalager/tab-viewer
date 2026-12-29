@@ -43,9 +43,33 @@ function isTypingTarget(target: EventTarget | null, key: string): boolean {
   return tag === 'textarea' || tag === 'select' || target.isContentEditable
 }
 
+/** ARIA roles the browser presses or toggles with Space, like a native button. */
+const SPACE_ACTIVATED_ROLES = new Set([
+  'button',
+  'checkbox',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'switch',
+])
+
+/**
+ * Whether Space is the activation key of the focused element: a <button>, or
+ * an element wearing a role the browser presses or toggles with Space. The
+ * app's shortcuts must not claim that key from such a control — claiming it
+ * means preventDefault(), which cancels the control's own activation.
+ */
+function usesSpaceAsActivationKey(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.tagName.toLowerCase() === 'button') return true
+  const role = target.getAttribute?.('role')
+  return typeof role === 'string' && SPACE_ACTIVATED_ROLES.has(role)
+}
+
 /**
  * The shortcut a key press triggers, or undefined when none applies: typing in
- * a field and holding Ctrl/Cmd/Alt suppress shortcuts that do not opt in.
+ * a field and holding Ctrl/Cmd/Alt suppress shortcuts that do not opt in, and
+ * Space on a focused button-like control belongs to that control.
  */
 export function matchShortcut<A extends string>(
   shortcuts: readonly Shortcut<A>[],
@@ -54,6 +78,10 @@ export function matchShortcut<A extends string>(
 ): Shortcut<A> | undefined {
   const typing = isTypingTarget(event.target, event.key)
   const modified = event.ctrlKey || event.metaKey || event.altKey
+  // Space is a focused button's or checkbox-like control's own activation
+  // key: claiming it would preventDefault() the press and cancel the
+  // control's activation, so no shortcut matches it there.
+  if (event.key === ' ' && usesSpaceAsActivationKey(event.target)) return undefined
 
   return shortcuts.find((shortcut) => {
     if (!shortcut.keys.includes(event.key)) return false
