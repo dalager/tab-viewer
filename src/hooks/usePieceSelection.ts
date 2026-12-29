@@ -95,7 +95,9 @@ function syncAddressBar(piece: TabEntry | null, book: string | null, tabs: TabEn
     return
   }
   const current = parseLocation()
-  if (current.id === piece.id && current.book === book) return
+  // A link without ?book= resolves against the loaded songbook, so it already
+  // names the open piece: leave it alone, as booksAgree does everywhere else.
+  if (current.id === piece.id && (current.book === null || current.book === book)) return
   const target = piecePath(piece.id, null, book)
   const shown = targetOf(current)
   const known = tabs.some((t) => sameTarget(t, shown))
