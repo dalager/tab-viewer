@@ -55,7 +55,9 @@ export function useFavorites(book: string | null): Favorites {
   if (migrated) setFavorites(migrated)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]))
+    } catch {}
   }, [favorites])
 
   // Another tab's write must reach this tab, or the effect above would

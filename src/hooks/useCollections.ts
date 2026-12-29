@@ -23,7 +23,13 @@ export interface UseCollections {
 }
 
 function loadSaved(): SavedCollection[] {
-  return parseSaved(localStorage.getItem(COLLECTIONS_KEY))
+  try {
+    return parseSaved(localStorage.getItem(COLLECTIONS_KEY))
+  } catch {
+    // Storage can be blocked outright (a sandboxed embed, site data off):
+    // start with no saved collections rather than let the throw escape render.
+    return []
+  }
 }
 
 interface AddContext {
@@ -70,7 +76,9 @@ export function useCollections(linked: string | null): UseCollections {
   const removedAt = useRef(new Map<string, number>())
 
   useEffect(() => {
-    localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(saved))
+    try {
+      localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(saved))
+    } catch {}
   }, [saved])
 
   /** Callers set `adding` themselves; the startup effect must not set state synchronously. */

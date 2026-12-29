@@ -67,9 +67,15 @@ function loadRemembered(): RememberedBook[] {
  * existed count as visited if they remember any book.
  */
 function storedStartBook(): string | null {
-  const firstVisit =
-    localStorage.getItem(VISITED_KEY) === null && localStorage.getItem(REMEMBERED_KEY) === null
-  return localStorage.getItem(ACTIVE_KEY) ?? (firstVisit ? FIRST_VISIT_SONGBOOK : null)
+  try {
+    const firstVisit =
+      localStorage.getItem(VISITED_KEY) === null && localStorage.getItem(REMEMBERED_KEY) === null
+    return localStorage.getItem(ACTIVE_KEY) ?? (firstVisit ? FIRST_VISIT_SONGBOOK : null)
+  } catch {
+    // Same promise as loadRemembered: a storage that throws degrades to "no
+    // remembered book", never to an exception escaping render.
+    return null
+  }
 }
 
 /** The book to start with, and the status that says it is on its way. */
@@ -102,11 +108,18 @@ function useRememberedBooks() {
   const [remembered, setRemembered] = useState<RememberedBook[]>(loadRemembered)
 
   useEffect(() => {
-    localStorage.setItem(VISITED_KEY, '1')
+    try {
+      localStorage.setItem(VISITED_KEY, '1')
+    } catch {
+      // Persistence is best effort: writes can be refused from the start
+      // (private browsing, blocked site data) without breaking the session.
+    }
   }, [])
 
   useEffect(() => {
-    localStorage.setItem(REMEMBERED_KEY, JSON.stringify(remembered))
+    try {
+      localStorage.setItem(REMEMBERED_KEY, JSON.stringify(remembered))
+    } catch {}
   }, [remembered])
 
   const remember = useCallback((book: Songbook) => {
@@ -183,8 +196,13 @@ function useActiveBook() {
     activeRef.current?.release()
     activeRef.current = book
     setActive(book)
-    if (book) localStorage.setItem(ACTIVE_KEY, book.url)
-    else localStorage.removeItem(ACTIVE_KEY)
+    try {
+      if (book) localStorage.setItem(ACTIVE_KEY, book.url)
+      else localStorage.removeItem(ACTIVE_KEY)
+    } catch {
+      // Storage can refuse writes (private mode, blocked cookies): losing the
+      // restore point must not abort committing an already-fetched book.
+    }
   }, [])
 
   return { active, activeRef, replace }
