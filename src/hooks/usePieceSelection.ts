@@ -128,6 +128,13 @@ function usePendingBar(
     seekToBar(pending.bar - 1)
   }, [renderVersion, seekToBar])
 
+  // A selection that moved away from the piece the bar was asked for abandons
+  // it: the request serves its one navigation, not a bookmark on the piece.
+  useEffect(() => {
+    const pending = pendingBar.current
+    if (pending && !sameTarget(pending.target, target)) pendingBar.current = null
+  }, [target])
+
   return { pendingBar, targetRef }
 }
 
