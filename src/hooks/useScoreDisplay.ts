@@ -41,6 +41,12 @@ export interface ScoreDisplay {
 function useDisplaySettings(api: alphaTab.AlphaTabApi | null) {
   const [scale, setScale] = useState(1)
   const [layout, setLayout] = useState<Layout>('page')
+  // Mirrors of the two states above, read by the callbacks below so that
+  // repeated presses inside one React batch each apply, instead of all
+  // computing from the value captured at render. Neither state is written
+  // anywhere else, so the mirrors cannot drift.
+  const scaleRef = useRef(1)
+  const layoutRef = useRef<Layout>('page')
 
   const applyDisplay = useCallback(
     (mutate: (display: alphaTab.DisplaySettings) => void) => {
@@ -55,6 +61,7 @@ function useDisplaySettings(api: alphaTab.AlphaTabApi | null) {
   const zoomTo = useCallback(
     (value: number) => {
       const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, value)) * 10) / 10
+      scaleRef.current = next
       setScale(next)
       applyDisplay((display) => {
         display.scale = next
@@ -63,16 +70,17 @@ function useDisplaySettings(api: alphaTab.AlphaTabApi | null) {
     [applyDisplay],
   )
 
-  const zoomBy = useCallback((delta: number) => zoomTo(scale + delta), [zoomTo, scale])
+  const zoomBy = useCallback((delta: number) => zoomTo(scaleRef.current + delta), [zoomTo])
   const resetZoom = useCallback(() => zoomTo(1), [zoomTo])
 
   const cycleLayout = useCallback(() => {
-    const next = LAYOUT_CYCLE[(LAYOUT_CYCLE.indexOf(layout) + 1) % LAYOUT_CYCLE.length]
+    const next = LAYOUT_CYCLE[(LAYOUT_CYCLE.indexOf(layoutRef.current) + 1) % LAYOUT_CYCLE.length]
+    layoutRef.current = next
     setLayout(next)
     applyDisplay((display) => {
       display.layoutMode = LAYOUT_MODES[next]
     })
-  }, [layout, applyDisplay])
+  }, [applyDisplay])
 
   return { scale, zoomBy, resetZoom, layout, cycleLayout }
 }
