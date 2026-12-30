@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-// Issue #20 guard: a shared link without ?book= resolves against whichever
-// songbook is loaded, so on a fresh load of /p/alpha?bar=7 the address
-// already names the open piece. The address bar must leave it alone — no
-// ?book= appended, ?bar=7 kept — and must not grow history; the link's bar
-// still applies. The identical link WITH ?book= (what the app itself writes)
-// was already left untouched and stays so.
+// Issue #20: a link without ?book= opens its piece in the loaded songbook. The
+// address then gains that book, so that a copy of it opens the same piece
+// anywhere, but in place: the bar the link asked for stays, and Back does not
+// have to pass the same piece twice.
 
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -21,20 +19,16 @@ beforeEach(() => {
 })
 
 const BOOK = 'https://tabs.example/books/demo/songbook.json'
-
-/** One songbook holding just alpha, the piece the shared link names. */
 const TABS: TabEntry[] = [
   { id: 'alpha', book: BOOK, title: 'Alpha', artist: 'someone', ext: 'gp', file: `${BOOK}/alpha.gp` },
 ]
 
-/** Puts the browser on the address the app would start from. */
-function startAt(address: string): void {
+/** Opens the app's piece selection on `address`; says what became of it. */
+function openOn(address: string) {
   window.history.replaceState(null, '', address)
-}
-
-/** Mounts the hook wired the way App wires it, with alpha rendered once. */
-function openOnLink(seeks: number[]) {
-  return renderHook(() =>
+  const entries = window.history.length
+  const seeks: number[] = []
+  const { result } = renderHook(() =>
     usePieceSelection({
       startLink: parseLocation(),
       tabs: TABS,
@@ -47,37 +41,36 @@ function openOnLink(seeks: number[]) {
       },
     }),
   )
+  expect(result.current.selected?.id).toBe('alpha')
+  return {
+    address: window.location.pathname + window.location.search,
+    newEntries: window.history.length - entries,
+    seeks,
+  }
 }
 
-describe('the address bar on a fresh load (#20)', () => {
-  it('leaves a book-less link with its bar alone and does not grow history', () => {
-    startAt('/p/alpha?bar=7')
-    const seeks: number[] = []
-    const before = window.history.length
-
-    const { result } = openOnLink(seeks)
-
-    // The link names the open piece: the address keeps it as it came.
-    expect(result.current.selected?.id).toBe('alpha')
-    expect(window.location.pathname).toBe('/p/alpha')
-    expect(window.location.search).toBe('?bar=7')
-    // No phantom entry: Back returns to wherever the link was shared from.
-    expect(window.history.length).toBe(before)
-    // The bar the link asked for still applies, once.
-    expect(seeks).toEqual([6])
+describe('the address of the piece a link opened (#20)', () => {
+  it('gains the book in place and keeps the bar', () => {
+    expect(openOn('/p/alpha?bar=7')).toEqual({
+      address: `/p/alpha?book=${BOOK}&bar=7`,
+      newEntries: 0,
+      seeks: [6],
+    })
   })
 
-  it('leaves the same link with ?book= alone, as it always did', () => {
-    startAt(`/p/alpha?book=${BOOK}`)
-    const seeks: number[] = []
-    const before = window.history.length
+  it('gains the book in place when the link names no bar', () => {
+    expect(openOn('/p/alpha')).toEqual({
+      address: `/p/alpha?book=${BOOK}`,
+      newEntries: 0,
+      seeks: [],
+    })
+  })
 
-    const { result } = openOnLink(seeks)
-
-    expect(result.current.selected?.id).toBe('alpha')
-    expect(window.location.pathname).toBe('/p/alpha')
-    expect(window.location.search).toBe(`?book=${BOOK}`)
-    expect(window.history.length).toBe(before)
-    expect(seeks).toEqual([])
+  it('is left alone when it names the book already', () => {
+    expect(openOn(`/p/alpha?bar=7&book=${BOOK}`)).toEqual({
+      address: `/p/alpha?bar=7&book=${BOOK}`,
+      newEntries: 0,
+      seeks: [6],
+    })
   })
 })

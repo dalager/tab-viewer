@@ -95,9 +95,13 @@ function syncAddressBar(piece: TabEntry | null, book: string | null, tabs: TabEn
     return
   }
   const current = parseLocation()
-  // A link without ?book= resolves against the loaded songbook, so it already
-  // names the open piece: leave it alone, as booksAgree does everywhere else.
-  if (current.id === piece.id && (current.book === null || current.book === book)) return
+  if (current.id === piece.id && current.book === book) return
+  // A link without ?book= already names the open piece: say which book that is,
+  // in place, and keep the bar it asked for.
+  if (current.id === piece.id && current.book === null) {
+    window.history.replaceState(null, '', piecePath(piece.id, current.bar, book))
+    return
+  }
   const target = piecePath(piece.id, null, book)
   const shown = targetOf(current)
   const known = tabs.some((t) => sameTarget(t, shown))
