@@ -66,11 +66,25 @@ function fallbackPiece(tabs: TabEntry[]): TabEntry | undefined {
 }
 
 /**
+ * Whether the open piece's id may carry into the loaded book. A piece's id is
+ * only unique within its book, so a target naming another hosted book does
+ * not carry: the colliding slug there is a different piece. A target naming
+ * no book matches by id in whichever book has it; a book opened from a file
+ * in this browser is a copy the user made, and which book a copy came from
+ * cannot be told, so the reader's place carries between a copy and the book
+ * being opened, in either direction.
+ */
+function carriesOver(book: string | null, loadedUrl: string): boolean {
+  return book === null || book === loadedUrl || isLocalBook(book) || isLocalBook(loadedUrl)
+}
+
+/**
  * The piece a freshly loaded book opens: the open piece's id in the new book
- * if it has one (a copy of the same book, say), else its first piece.
+ * if it has one and it may carry over (carriesOver), else its first piece.
  */
 function pieceAfterLoad(loaded: Songbook, open: PieceTarget | null): PieceTarget | null {
-  if (open && loaded.tabs.some((t) => t.id === open.id)) return { id: open.id, book: loaded.url }
+  if (open && carriesOver(open.book, loaded.url) && loaded.tabs.some((t) => t.id === open.id))
+    return { id: open.id, book: loaded.url }
   const first = loaded.tabs[0]
   return first ? refOf(first) : null
 }
