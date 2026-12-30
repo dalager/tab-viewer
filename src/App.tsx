@@ -208,11 +208,15 @@ export default function App() {
   })
   const { selected, onBookLoaded, select } = selection
 
-  // Links to the bar under the cursor if one is showing, else the first bar in view.
+  // Links to the bar under the cursor if one is showing, else the first bar in
+  // view. While the open piece is loading, or failed to load, the score on
+  // screen is still the piece before it, and its bars say nothing about the
+  // open one: then the link is to the start.
   const { currentBar, topVisibleBar } = score
+  const scoreIsOpenPiece = !score.isLoading && score.error === null
   const barInView = useCallback(
-    () => (currentBar() ?? topVisibleBar()) + 1,
-    [currentBar, topVisibleBar],
+    () => (scoreIsOpenPiece ? (currentBar() ?? topVisibleBar()) + 1 : 1),
+    [scoreIsOpenPiece, currentBar, topVisibleBar],
   )
   const link = useCopyLink(selection.link, barInView)
 
