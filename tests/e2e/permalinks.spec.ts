@@ -1,6 +1,6 @@
 // Links to pieces and bars, and the address bar as a permalink.
 
-import { expect, test } from './fixtures'
+import { expect, type Page, test } from './fixtures'
 import {
   BOOK_URL,
   expectOpenPiece,
@@ -9,6 +9,7 @@ import {
   PIECES,
   title,
   toolbar,
+  unzipSbk,
 } from './helpers'
 
 const [ARPEGGIOS, CELLO, PARTITA] = PIECES
@@ -69,4 +70,72 @@ test('a copied link reopens the same bar', async ({ page }) => {
   await expectScoreRendered(page)
   await expect.poll(() => page.locator('.at-viewport').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   await expect(page).toHaveURL(new RegExp(`/p/${PARTITA.id}\\?book=${BOOK_URL}&bar=${bar}$`))
+})
+
+const SLOW_BOOK = '/test-books/slow/songbook.json'
+const START_OF_LATE = /\/p\/late\?book=\/test-books\/slow\/songbook\.json&bar=1$/
+
+/**
+ * Serves a songbook over the network whose second piece, Late, arrives only
+ * when the returned function is called. With `fails` it cannot be fetched.
+ */
+async function serveSlowBook(page: Page, fails = false) {
+  const files = unzipSbk()
+  let arrive = () => {}
+  const held = new Promise<void>((resolve) => {
+    arrive = resolve
+  })
+  await page.route(`**${SLOW_BOOK}`, (route) =>
+    route.fulfill({
+      json: {
+        songbook: 1,
+        name: 'Slow',
+        songs: [
+          { url: 'tabs/long.gp5', title: 'Long' },
+          { url: 'tabs/late.gp5', title: 'Late' },
+        ],
+      },
+    }),
+  )
+  await page.route('**/test-books/slow/tabs/long.gp5', (route) =>
+    route.fulfill({ body: Buffer.from(files[`tabs/${PARTITA.id}.gp5`]) }),
+  )
+  await page.route('**/test-books/slow/tabs/late.gp5', async (route) => {
+    if (fails) return route.fulfill({ status: 404 })
+    await held
+    return route.fulfill({ body: Buffer.from(files[`tabs/${CELLO.id}.gp5`]) })
+  })
+  return arrive
+}
+
+/** Opens Long in the slow book with the cursor parked on bar 40. */
+async function openLongAtBar40(page: Page) {
+  await page.goto(`/p/long?book=${SLOW_BOOK}&bar=40`)
+  await expectScoreRendered(page)
+  await expect(page.locator('.at-wrap')).toHaveAttribute('data-cursor', 'on')
+}
+
+test('c while the next piece is still loading links to its start, not to a bar of the piece on screen', async ({ page }) => {
+  const arrive = await serveSlowBook(page)
+  await openLongAtBar40(page)
+
+  // Late is the open piece at once; the score on screen is still Long.
+  await page.keyboard.press('n')
+  await expect(title(page)).toHaveText('Late')
+  await page.keyboard.press('c')
+  await expect(page).toHaveURL(START_OF_LATE)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url())
+
+  arrive()
+  await expect(page.locator('.at-wrap')).toHaveAttribute('data-cursor', 'off')
+})
+
+test('c after the next piece failed to load links to its start too', async ({ page }) => {
+  await serveSlowBook(page, true)
+  await openLongAtBar40(page)
+
+  await page.keyboard.press('n')
+  await expect(page.getByText(/Could not load this piece: 404/)).toBeVisible()
+  await page.keyboard.press('c')
+  await expect(page).toHaveURL(START_OF_LATE)
 })
