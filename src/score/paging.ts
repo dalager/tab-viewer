@@ -74,13 +74,16 @@ const VISIBLE_TOLERANCE_PX = 4
 
 /**
  * Index of the first master bar that starts at or past `scrollPosition`
- * (scrollTop, or scrollLeft in Horizontal layout). Falls back to 0 without bars.
+ * (scrollTop, or scrollLeft in Horizontal layout). Past every start, it is the
+ * bar that started last, which is still in view; 0 without bars.
  */
 export function firstVisibleBar(bars: BarStart[], scrollPosition: number): number {
   const fold = scrollPosition - VISIBLE_TOLERANCE_PX
   let first: number | null = null
+  let straddling: BarStart | null = null
   for (const bar of bars) {
     if (bar.start >= fold && (first === null || bar.index < first)) first = bar.index
+    else if (bar.start < fold && (straddling === null || bar.start > straddling.start)) straddling = bar
   }
-  return first ?? 0
+  return first ?? straddling?.index ?? 0
 }
