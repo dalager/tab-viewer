@@ -177,5 +177,9 @@ function lacksSlash(pathname: string): boolean {
 
 /** The document to fetch for a collection: itself, or collection.json in its folder. */
 export function documentUrl(collection: URL): URL {
-  return collection.pathname.endsWith('/') ? new URL(COLLECTION_FILE, collection) : collection
+  if (!collection.pathname.endsWith('/')) return collection
+  // A relative reference does not inherit the base URL's query; carry it over.
+  const document = new URL(COLLECTION_FILE, collection)
+  document.search = collection.search
+  return document
 }
