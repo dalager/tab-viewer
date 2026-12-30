@@ -92,6 +92,17 @@ export function fileStem(url: URL): string {
   return last.replace(/\.[^.]+$/, '')
 }
 
+/**
+ * The URL's extension, taken from its last path segment alone: afterLast
+ * returns the whole pathname when the separator is absent, so a url without
+ * a dot ("/tabs/air", "/play?id=3", "/folder/") must not be asked for one —
+ * it has none, and the pathname standing in for it would be a path fragment.
+ */
+function fileExt(url: URL): string {
+  const last = afterLast(url.pathname, '/')
+  return last.includes('.') ? afterLast(last, '.').toLowerCase() : ''
+}
+
 /** A string trimmed, or undefined when it is not a string or is blank. */
 export function optionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -169,7 +180,7 @@ function parseSong(song: unknown, context: SongContext): TabEntry {
     id: context.uniqueId(slugify(optionalString(song.id) ?? stem) || `song-${n}`),
     title: optionalString(song.title) ?? (stem || `Song ${n}`),
     artist: optionalString(song.artist) ?? '',
-    ext: afterLast(url.pathname, '.').toLowerCase(),
+    ext: fileExt(url),
     file: url.href,
   }
 }
