@@ -74,8 +74,8 @@ const VISIBLE_TOLERANCE_PX = 4
 
 /**
  * Index of the first master bar that starts at or past `scrollPosition`
- * (scrollTop, or scrollLeft in Horizontal layout). Scrolled past every bar
- * that is the bar straddling the fold; falls back to 0 without bars.
+ * (scrollTop, or scrollLeft in Horizontal layout). Past every start, it is the
+ * bar that started last, which is still in view; 0 without bars.
  */
 export function firstVisibleBar(bars: BarStart[], scrollPosition: number): number {
   const fold = scrollPosition - VISIBLE_TOLERANCE_PX
@@ -85,11 +85,5 @@ export function firstVisibleBar(bars: BarStart[], scrollPosition: number): numbe
     if (bar.start >= fold && (first === null || bar.index < first)) first = bar.index
     else if (bar.start < fold && (straddling === null || bar.start > straddling.start)) straddling = bar
   }
-  if (first !== null) return first
-  // Past the end of the score no bar starts at the fold: the bar straddling
-  // it is the one at the top of the view, so name it instead of falling back
-  // to bar 0, once the fold has moved clearly (more than the tolerance) past
-  // its start. A bar sitting right at the fold keeps the plain fallback.
-  if (straddling !== null && fold - straddling.start > VISIBLE_TOLERANCE_PX) return straddling.index
-  return 0
+  return first ?? straddling?.index ?? 0
 }

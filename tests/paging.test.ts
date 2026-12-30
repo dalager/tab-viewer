@@ -106,8 +106,13 @@ describe('firstVisibleBar', () => {
   })
 
   it('counts a bar a few pixels above the fold as visible', () => {
-    expect(firstVisibleBar(bars, 403)).toBe(2)
-    expect(firstVisibleBar(bars, 405)).toBe(0)
+    expect(firstVisibleBar(bars, 3)).toBe(0)
+    expect(firstVisibleBar(bars, 5)).toBe(2)
+  })
+
+  it('is the bar that started last once every start is above the fold', () => {
+    expect(firstVisibleBar(bars, 405)).toBe(2)
+    expect(firstVisibleBar(bars, 900)).toBe(2)
   })
 })
 
