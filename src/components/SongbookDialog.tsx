@@ -46,7 +46,9 @@ async function downloadBook(book: Songbook): Promise<void> {
 
 function LoadedBook({ book, onUnload }: { book: Songbook; onUnload: () => void }) {
   const [downloading, setDownloading] = useState(false)
-  const [downloadError, setDownloadError] = useState<string | null>(null)
+  // A failure is kept with the url of the book it was started for: this one
+  // section outlives the book on show, and another book must not be blamed.
+  const [downloadError, setDownloadError] = useState<{ url: string; message: string } | null>(null)
 
   const download = async () => {
     setDownloading(true)
@@ -54,7 +56,7 @@ function LoadedBook({ book, onUnload }: { book: Songbook; onUnload: () => void }
     try {
       await downloadBook(book)
     } catch (e) {
-      setDownloadError(`Could not download: ${errorMessage(e)}`)
+      setDownloadError({ url: book.url, message: `Could not download: ${errorMessage(e)}` })
     } finally {
       setDownloading(false)
     }
@@ -88,8 +90,8 @@ function LoadedBook({ book, onUnload }: { book: Songbook; onUnload: () => void }
           Unload
         </Button>
       </div>
-      {downloadError && (
-        <p className="mt-2 text-xs whitespace-pre-line text-red-700">{downloadError}</p>
+      {downloadError && downloadError.url === book.url && (
+        <p className="mt-2 text-xs whitespace-pre-line text-red-700">{downloadError.message}</p>
       )}
     </section>
   )
