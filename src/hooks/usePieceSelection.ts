@@ -292,8 +292,13 @@ export function usePieceSelection(options: PieceSelectionOptions) {
   // Jumping regardless of the open piece would load a second piece while the
   // first is still rendering.
   const onBookLoaded = useCallback((loaded: Songbook) => {
+    // The book that is already open comes from load()'s fast path: the same
+    // object, nothing fetched, no state touched. Re-deriving the piece would
+    // move an open import — which the book has no piece for — to the book's
+    // first piece, so keep the open piece as it is.
+    if (loaded.url === bookUrl) return
     setTarget((open) => pieceAfterLoad(loaded, open))
-  }, [setTarget])
+  }, [setTarget, bookUrl])
 
   const goToPiece = useCallback(
     (offset: 1 | -1) => {
