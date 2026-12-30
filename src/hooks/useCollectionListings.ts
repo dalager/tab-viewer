@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type CollectionResult, fetchCollection, listings } from '@/lib/collectionClient'
 import type { SavedCollection } from '@/lib/savedCollections'
 
@@ -10,6 +10,13 @@ function withoutResult(
   return Object.fromEntries(Object.entries(results).filter(([key]) => key !== url))
 }
 
+/** Counts one more fetch for that url and returns its number, so a response can tell whether a newer fetch started since. */
+function countFetch(fetches: Record<string, number>, url: string): number {
+  const count = (fetches[url] ?? 0) + 1
+  fetches[url] = count
+  return count
+}
+
 /**
  * What each saved collection lists right now. They are fetched when the
  * picker mounts and whenever the saved list changes, each on its own, so a
@@ -17,25 +24,36 @@ function withoutResult(
  */
 export function useCollectionListings(saved: SavedCollection[]) {
   const [results, setResults] = useState<Record<string, CollectionResult>>({})
-  const [attempt, setAttempt] = useState(0)
+  /** How many fetches each collection has had; only the newest fetch's response commits. */
+  const fetchCounts = useRef<Record<string, number>>({})
+
+  /** Starts one fetch, keeping its result only while no newer fetch for that url has started since. */
+  const fetchOne = useCallback((url: string) => {
+    const count = countFetch(fetchCounts.current, url)
+    void fetchCollection(new URL(url)).then((result) => {
+      if (fetchCounts.current[url] === count) setResults((prev) => ({ ...prev, [url]: result }))
+    })
+  }, [])
 
   useEffect(() => {
-    let cancelled = false
+    // The counts object is never replaced, so holding it here is the same one
+    // fetchOne reads; the cleanup retires this run's fetches, so a
+    // saved-list change cannot let a slow response land after the newer
+    // run's for the same collection.
+    const counts = fetchCounts.current
     for (const { url } of saved) {
-      void fetchCollection(new URL(url)).then((result) => {
-        if (!cancelled) setResults((prev) => ({ ...prev, [url]: result }))
-      })
+      fetchOne(url)
     }
     return () => {
-      cancelled = true
+      for (const { url } of saved) countFetch(counts, url)
     }
-  }, [saved, attempt])
+  }, [saved, fetchOne])
 
-  /** Fetches the collections again, showing this one as loading meanwhile. */
+  /** Fetches this collection again, showing it as loading meanwhile. */
   const retry = useCallback((url: string) => {
     setResults((prev) => withoutResult(prev, url))
-    setAttempt((n) => n + 1)
-  }, [])
+    fetchOne(url)
+  }, [fetchOne])
 
   return { listings: useMemo(() => listings(saved, results), [saved, results]), retry }
 }
