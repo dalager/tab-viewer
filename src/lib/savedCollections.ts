@@ -11,8 +11,23 @@ export interface SavedCollection {
   name: string
 }
 
+/** A saved address must really parse as one; an unreadable entry is no collection. */
+function isParsableUrl(value: string): boolean {
+  try {
+    void new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function isSaved(value: unknown): value is SavedCollection {
-  return isRecord(value) && typeof value.url === 'string' && typeof value.name === 'string'
+  return (
+    isRecord(value) &&
+    typeof value.url === 'string' &&
+    typeof value.name === 'string' &&
+    isParsableUrl(value.url)
+  )
 }
 
 /** The stored list; anything unreadable counts as no collections. */
