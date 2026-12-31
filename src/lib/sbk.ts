@@ -23,11 +23,28 @@ export interface UnpackedSongbook {
   manifest: unknown
   /** Folder songbook.json sits in, "" or "<dir>/"; song URLs are relative to it. */
   root: string
-  /** Decompresses just these entries, by full name inside the zip. */
+  /**
+   * Decompresses just these entries, by full name inside the zip. An entry
+   * is keyed by the name it is stored by, and, when that name packs '\' as
+   * its separator, by its '/' form too — the name callers built from their
+   * URLs look it up by.
+   */
   read: (names: Set<string>) => Record<string, Uint8Array>
 }
 
-const isManifest = (name: string) => name === MANIFEST || /^[^/]+\/songbook\.json$/.test(name)
+/**
+ * DOS-era packers stored entry names with '\' separators; a name that holds
+ * no '/' is read with '\' as its separator too. A name that already holds
+ * '/' comes from a tool using '/' separators, where '\' is the literal
+ * character it is — a folder on Linux or macOS may really be named
+ * "weird\dir", and its entries must keep matching the names they carry.
+ */
+const entryPath = (name: string) => (name.includes('/') ? name : name.replaceAll('\\', '/'))
+
+const isManifest = (name: string) => {
+  const path = entryPath(name)
+  return path === MANIFEST || /^[^/]+\/songbook\.json$/.test(path)
+}
 
 /** Lists every entry but inflates only the manifests, in one pass. */
 function scanZip(bytes: Uint8Array) {
@@ -71,7 +88,24 @@ export function unpackSongbook(bytes: Uint8Array): UnpackedSongbook {
   return {
     manifest,
     root: name.slice(0, -MANIFEST.length),
-    read: (names) => unzipSync(bytes, { filter: (file) => names.has(file.name) }),
+    read: (names) => {
+      // An entry answers a wanted name under the name it is stored by, and
+      // under its '/' form when '\' was packed as a separator, so a DOS-era
+      // book serves its songs like any other.
+      const files = unzipSync(bytes, {
+        filter: (file) => names.has(file.name) || names.has(entryPath(file.name)),
+      })
+      // The stored name keys the entry first; the '/' form only fills a name
+      // nothing else claims, so a name that really holds '\' keeps matching
+      // the entry stored under it, exactly as it always did.
+      const out: Record<string, Uint8Array> = {}
+      for (const [name, data] of Object.entries(files)) out[name] = data
+      for (const [name, data] of Object.entries(files)) {
+        const slashed = entryPath(name)
+        if (slashed !== name && !(slashed in out)) out[slashed] = data
+      }
+      return out
+    },
   }
 }
 
