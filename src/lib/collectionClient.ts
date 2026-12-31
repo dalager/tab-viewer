@@ -36,7 +36,12 @@ async function fetchText(document: URL): Promise<string> {
     throw new Error(`could not reach ${document} (offline, or the host does not allow CORS)`)
   }
   if (!response.ok) throw new Error(`${document}: ${response.status} ${response.statusText}`)
-  return response.text()
+  try {
+    // The fetch can succeed while the body transfer still breaks part-way through.
+    return await response.text()
+  } catch {
+    throw new Error(`could not read ${document} (the connection broke while downloading)`)
+  }
 }
 
 /** Reads a collection document. */
