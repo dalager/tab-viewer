@@ -14,6 +14,8 @@ interface ExportRequest {
   tabs: TabEntry[]
   /** Compress for a download; skip it for a copy kept in this browser. */
   compress: boolean
+  /** Pack a songbook holding no pieces, e.g. re-saving one that loaded empty. */
+  allowEmpty?: boolean
 }
 
 /** Every piece's bytes, in order. Every file is a URL (blob: for imports and .sbk pieces). */
@@ -43,10 +45,10 @@ function layOut(tabs: TabEntry[], bytes: Uint8Array[]) {
   return { songs, files }
 }
 
-function checkRequest({ name, tabs }: ExportRequest): string {
+function checkRequest({ name, tabs, allowEmpty }: ExportRequest): string {
   const title = name.trim()
   if (!title) throw new Error('give the songbook a name')
-  if (tabs.length === 0) throw new Error('select at least one piece')
+  if (tabs.length === 0 && !allowEmpty) throw new Error('select at least one piece')
   return title
 }
 

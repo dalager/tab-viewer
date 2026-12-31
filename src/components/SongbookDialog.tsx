@@ -40,6 +40,8 @@ async function downloadBook(book: Songbook): Promise<void> {
     description: book.description ?? '',
     tabs: book.tabs,
     compress: true,
+    // A book that loaded with no pieces is still a book to re-save.
+    allowEmpty: true,
   })
   downloadFile(file)
 }
