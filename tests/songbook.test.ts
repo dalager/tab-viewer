@@ -36,7 +36,7 @@ describe('songbook schema', () => {
   })
 
   const dir = path.resolve(import.meta.dirname, '../songbooks')
-  const books = fs.readdirSync(dir).filter((f) => f.endsWith('.sbk'))
+  const books = fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.sbk'))
 
   it.each(books)('accepts the bundled %s', (book) => {
     const { manifest } = unpackSongbook(new Uint8Array(fs.readFileSync(path.join(dir, book))))

@@ -13,7 +13,8 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SRC_DIR = path.join(appRoot, 'songbooks')
 const OUT_DIR = path.join(appRoot, 'public', 'songbooks')
 
-const books = fs.readdirSync(SRC_DIR).filter((f) => f.endsWith('.sbk'))
+// Whatever the case of the ending, as the app takes a songbook file.
+const books = fs.readdirSync(SRC_DIR).filter((f) => f.toLowerCase().endsWith('.sbk'))
 if (books.length === 0) {
   console.error(`\n  copy-songbooks: no .sbk files in ${SRC_DIR}\n`)
   process.exit(1)

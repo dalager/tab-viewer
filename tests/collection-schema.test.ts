@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
+import { strToU8, zipSync } from 'fflate'
 import { afterAll, describe, expect, it } from 'vitest'
 import { COLLECTION_SCHEMA, parseCollection } from '@/lib/collection'
 import schema from '../public/schema/collection-1.schema.json'
@@ -86,6 +87,35 @@ describe('make-collection', () => {
       songs: 4,
       size: fs.statSync(sbk).size,
     })
+  })
+
+  it('lists a book whatever the case of its .sbk ending', () => {
+    const dir = path.join(tmp, 'mixed case')
+    fs.mkdirSync(dir)
+    const sbk = path.join(ROOT, 'songbooks/bach-for-guitar.sbk')
+    fs.copyFileSync(sbk, path.join(dir, 'alpha.sbk'))
+    fs.copyFileSync(sbk, path.join(dir, 'UPPER.SBK'))
+    // A book with no name of its own is called after its file.
+    const nameless = zipSync({ 'songbook.json': strToU8(JSON.stringify({ songbook: 1, songs: [] })) })
+    fs.writeFileSync(path.join(dir, 'Mixed.Sbk'), nameless)
+
+    run(dir)
+    const document = written(dir)
+    expect(schemaErrors(document)).toEqual([])
+    const { books } = parseCollection(document, new URL('https://store.example/easy/collection.json'))
+    expect(books.map((b) => [b.url, b.name])).toEqual([
+      ['https://store.example/easy/alpha.sbk', 'Starter pieces'],
+      ['https://store.example/easy/Mixed.Sbk', 'Mixed'],
+      ['https://store.example/easy/UPPER.SBK', 'Starter pieces'],
+    ])
+  })
+
+  it('accepts a folder whose only book ends in .SBK', () => {
+    const dir = path.join(tmp, 'capitals only')
+    fs.mkdirSync(dir)
+    fs.copyFileSync(path.join(ROOT, 'songbooks/bach-for-guitar.sbk'), path.join(dir, 'ONLY.SBK'))
+    run(dir)
+    expect(written(dir)).toMatchObject({ books: [{ url: 'ONLY.SBK', songs: 4 }] })
   })
 
   it('takes the collection name from --name', () => {

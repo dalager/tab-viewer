@@ -48,7 +48,7 @@ function bookEntry(dir, fileName) {
   const stat = fs.statSync(file)
   return {
     url: encodeURIComponent(fileName),
-    name: text(manifest.name) ?? path.basename(fileName, '.sbk'),
+    name: text(manifest.name) ?? path.parse(fileName).name,
     description: text(manifest.description),
     songs: Array.isArray(manifest.songs) ? manifest.songs.length : undefined,
     size: stat.size,
@@ -68,7 +68,8 @@ if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) fail(`${dir} is not 
 
 const files = fs
   .readdirSync(dir)
-  .filter((f) => f.endsWith('.sbk'))
+  // Whatever the case of the ending, as the app takes a songbook file.
+  .filter((f) => f.toLowerCase().endsWith('.sbk'))
   .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 if (files.length === 0) fail(`no .sbk files in ${dir}`)
 
