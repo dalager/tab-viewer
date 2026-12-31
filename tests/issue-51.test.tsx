@@ -44,6 +44,7 @@ vi.mock('@coderline/alphatab', async (importOriginal) => {
     playedBeatChanged = event()
     beatMouseDown = event()
     playbackRangeChanged = event()
+    settings = { importer: {} }
     load(data: ArrayBuffer) {
       loads.calls.push(data)
     }

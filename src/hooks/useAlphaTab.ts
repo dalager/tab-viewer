@@ -5,7 +5,7 @@ import { type PlayerSettings, usePlayerSettings } from '@/hooks/usePlayerSetting
 import { type ScoreDisplay, useScoreDisplay } from '@/hooks/useScoreDisplay'
 import { type Transport, useTransport } from '@/hooks/useTransport'
 import { errorMessage, fetchBytes } from '@/lib/utils'
-import { buildSettings } from '@/score/settings'
+import { buildSettings, fileEncoding } from '@/score/settings'
 
 export interface UseAlphaTab extends ScoreDisplay, PlaybackControls, PlayerSettings, Transport {
   /** True once the alphaTab instance exists and `loadFile` can be used. */
@@ -119,6 +119,8 @@ function useLoadFile(
         // Always load every track ([-1]); which ones are *rendered* is a separate
         // concern handled by renderTracks, so toggling needs no refetch.
         markRendered(token)
+        // alphaTab reads the file with the settings it has at this moment.
+        api.settings.importer.encoding = fileEncoding(bytes)
         api.load(bytes.buffer, [-1])
       } catch (e) {
         if (!isCurrentLoad(token)) return
