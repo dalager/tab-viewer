@@ -6,7 +6,9 @@
 // compressed .sf3 form natively, so it costs ~40 MB instead of ~200 MB.
 //
 // Falls back to the bundled SONiVOX font when the download is unavailable, so
-// a machine with no network still gets working playback.
+// a machine with no network still gets working playback. A mirror that sends
+// nothing for ten seconds counts as unavailable; SOUNDFONT_STALL_MS sets
+// another limit, for a connection that needs longer pauses.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -47,26 +49,52 @@ function fallbackToBundled(reason) {
   console.warn(`fetch-soundfont: fell back to the bundled SONiVOX bank (${mb(fs.statSync(TARGET).size)})`)
 }
 
-async function download(url) {
-  const response = await fetch(url, { redirect: 'follow' })
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+// Node's fetch waits five minutes for a server that says nothing, and without
+// end for one that keeps sending a little. So the wait is measured here: from
+// the request to the answer, and from each piece of the file to the next.
+const askedStallMs = Number(process.env.SOUNDFONT_STALL_MS)
+const STALL_MS = askedStallMs > 0 ? askedStallMs : 10_000
 
-  const total = Number(response.headers.get('content-length')) || 0
-  const chunks = []
-  let received = 0
-  let lastLogged = 0
-
-  for await (const chunk of response.body) {
-    chunks.push(chunk)
-    received += chunk.length
-    // One line per 10 MB, so CI logs stay readable.
-    if (received - lastLogged > 10 * 1024 * 1024) {
-      lastLogged = received
-      console.log(`fetch-soundfont:   ${mb(received)}${total ? ` / ${mb(total)}` : ''}`)
-    }
+/** Aborts its signal once STALL_MS pass without a call to alive(). */
+function stallWatch() {
+  const controller = new AbortController()
+  let timer
+  const stop = () => clearTimeout(timer)
+  const alive = () => {
+    stop()
+    timer = setTimeout(() => controller.abort(new Error(`no data for ${STALL_MS / 1000} s`)), STALL_MS)
   }
+  alive()
+  return { signal: controller.signal, alive, stop }
+}
 
-  return Buffer.concat(chunks)
+async function download(url) {
+  const watch = stallWatch()
+  try {
+    const response = await fetch(url, { redirect: 'follow', signal: watch.signal })
+    watch.alive()
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+
+    const total = Number(response.headers.get('content-length')) || 0
+    const chunks = []
+    let received = 0
+    let lastLogged = 0
+
+    for await (const chunk of response.body) {
+      watch.alive()
+      chunks.push(chunk)
+      received += chunk.length
+      // One line per 10 MB, so CI logs stay readable.
+      if (received - lastLogged > 10 * 1024 * 1024) {
+        lastLogged = received
+        console.log(`fetch-soundfont:   ${mb(received)}${total ? ` / ${mb(total)}` : ''}`)
+      }
+    }
+
+    return Buffer.concat(chunks)
+  } finally {
+    watch.stop()
+  }
 }
 
 // Production points the player at a hosted copy (see src/score/settings.ts),

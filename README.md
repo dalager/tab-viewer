@@ -28,8 +28,9 @@ Then open http://localhost:5173/. Node.js 20 or newer is required.
 - **`npm run soundfont`** downloads the MuseScore_General soundfont (~40 MB,
   one time) into `public/soundfont/`. Playback uses it instead of alphaTab's
   bundled feature-phone bank. If the download fails, it falls back to the
-  bundled bank so playback still works offline. Skipped when
-  `VITE_SOUNDFONT_URL` is set (see [Deploying](#deploying)).
+  bundled bank so playback still works offline. A mirror that sends nothing
+  for ten seconds counts as failed (`SOUNDFONT_STALL_MS` sets another limit).
+  Skipped when `VITE_SOUNDFONT_URL` is set (see [Deploying](#deploying)).
 
 `public/songbooks/` and `public/soundfont/` are generated and git-ignored.
 
