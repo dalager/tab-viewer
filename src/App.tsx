@@ -296,7 +296,7 @@ export default function App() {
         )}
       </div>
 
-      <TabCommandPalette tabs={allTabs} {...overlay.dialogProps('palette')} onSelect={pick} />
+      <TabCommandPalette tabs={allTabs} {...overlay.dialogProps('palette')} onSelect={pickFromList} />
       <SongbookDialog
         onOpenFile={files.pickFiles}
         songbooks={songbooks}
