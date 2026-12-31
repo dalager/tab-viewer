@@ -46,7 +46,11 @@ export function ToolButton({
       aria-label={label}
       aria-pressed={pressed}
       title={title ?? (shortcut ? `${label} (${shortcut})` : label)}
-      className={cn(TOUCH_SIZE, pressedClass(pressed))}
+      // The Button base sets disabled:pointer-events-none, which would drop a
+      // disabled button from hit testing and hide the title tooltip that says
+      // why it is disabled; keep it hoverable (cn() resolves the conflict).
+      // Clicks on a disabled button are ignored by the browser anyway.
+      className={cn(TOUCH_SIZE, pressedClass(pressed), 'disabled:pointer-events-auto')}
     >
       <Icon className="size-4" />
     </Button>
