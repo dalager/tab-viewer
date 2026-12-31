@@ -111,6 +111,13 @@ function ExportForm({ tabs, bookName, favorites, onSaveAndOpen, onDone }: Export
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter confirms the filter, it does not export: left alone the
+              // browser implicitly submits the form (its single submit button)
+              // and downloads the .sbk unprompted. The other fields keep the
+              // native Enter-to-export behaviour.
+              if (e.key === 'Enter') e.preventDefault()
+            }}
             placeholder="Filter pieces…"
             aria-label="Filter pieces to export"
             className="h-8 flex-1"
