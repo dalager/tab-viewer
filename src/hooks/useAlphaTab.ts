@@ -37,6 +37,18 @@ function useInstance(
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [renderVersion, setRenderVersion] = useState(0)
+  // Guards the instance's load-state events against stale renders: loadSeq is
+  // bumped by every loadFile call, renderedSeq marks the selection whose bytes
+  // last reached api.load, and nothing cancels an older render pipeline.
+  const loadSeq = useRef(0)
+  const renderedSeq = useRef(0)
+  // useLoadFile records its place in the load order through these, keeping the
+  // refs private to the hook that gates the events on them.
+  const startLoad = useCallback(() => ++loadSeq.current, [])
+  const isCurrentLoad = useCallback((token: number) => token === loadSeq.current, [])
+  const markRendered = useCallback((token: number) => {
+    renderedSeq.current = token
+  }, [])
 
   useEffect(() => {
     const el = containerRef.current
@@ -49,10 +61,18 @@ function useInstance(
       setScore(s)
       setError(null)
     }
-    const onRenderFinished = () => setIsLoading(false)
+    // A render finishing for a superseded piece says nothing about the load
+    // now in flight, so it must not clear its loading state.
+    const onRenderFinished = () => {
+      if (renderedSeq.current === loadSeq.current) setIsLoading(false)
+    }
     const onPostRenderFinished = () => setRenderVersion((v) => v + 1)
     const onError = (e: unknown) => {
-      setIsLoading(false)
+      // The notification always stands — a playback-asset failure silences
+      // every piece, stale or not — but only the load now in flight has its
+      // loading ended by it; a superseded piece's error says nothing about
+      // the piece being fetched.
+      if (renderedSeq.current === loadSeq.current) setIsLoading(false)
       // alphaTab reports failed downloads of playback assets (the soundfont)
       // through this same error event; those are not render failures.
       const label =
@@ -74,7 +94,7 @@ function useInstance(
     }
   }, [containerRef, viewportRef])
 
-  return { api, score, isLoading, setIsLoading, error, setError, renderVersion }
+  return { api, score, isLoading, setIsLoading, error, setError, renderVersion, startLoad, isCurrentLoad, markRendered }
 }
 
 /** Fetches a piece's file and hands it to alphaTab; a newer load supersedes an older one. */
@@ -82,29 +102,31 @@ function useLoadFile(
   api: alphaTab.AlphaTabApi | null,
   setIsLoading: (loading: boolean) => void,
   setError: (error: string | null) => void,
+  startLoad: () => number,
+  isCurrentLoad: (token: number) => boolean,
+  markRendered: (token: number) => void,
 ) {
-  // Guards against out-of-order responses when paging pieces quickly.
-  const loadToken = useRef(0)
-
   return useCallback(
     async (url: string) => {
       if (!api) return
       setIsLoading(true)
       setError(null)
-      const token = ++loadToken.current
+      // Guards against out-of-order responses when paging pieces quickly.
+      const token = startLoad()
       try {
         const bytes = await fetchBytes(url)
-        if (token !== loadToken.current) return // superseded by a newer selection
+        if (!isCurrentLoad(token)) return // superseded by a newer selection
         // Always load every track ([-1]); which ones are *rendered* is a separate
         // concern handled by renderTracks, so toggling needs no refetch.
+        markRendered(token)
         api.load(bytes.buffer, [-1])
       } catch (e) {
-        if (token !== loadToken.current) return
+        if (!isCurrentLoad(token)) return
         setIsLoading(false)
         setError(`Could not load this piece: ${errorMessage(e)}`)
       }
     },
-    [api, setIsLoading, setError],
+    [api, setIsLoading, setError, startLoad, isCurrentLoad, markRendered],
   )
 }
 
@@ -119,11 +141,19 @@ export function useAlphaTab(
   containerRef: RefObject<HTMLDivElement | null>,
   viewportRef: RefObject<HTMLDivElement | null>,
 ): UseAlphaTab {
-  const { api, score, isLoading, setIsLoading, error, setError, renderVersion } = useInstance(
-    containerRef,
-    viewportRef,
-  )
-  const loadFile = useLoadFile(api, setIsLoading, setError)
+  const {
+    api,
+    score,
+    isLoading,
+    setIsLoading,
+    error,
+    setError,
+    renderVersion,
+    startLoad,
+    isCurrentLoad,
+    markRendered,
+  } = useInstance(containerRef, viewportRef)
+  const loadFile = useLoadFile(api, setIsLoading, setError, startLoad, isCurrentLoad, markRendered)
 
   return {
     ...useScoreDisplay(api, score, renderVersion, viewportRef),
