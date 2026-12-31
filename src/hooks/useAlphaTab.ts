@@ -53,7 +53,11 @@ function useInstance(
     const onPostRenderFinished = () => setRenderVersion((v) => v + 1)
     const onError = (e: unknown) => {
       setIsLoading(false)
-      setError(`Could not render this piece: ${errorMessage(e)}`)
+      // alphaTab reports failed downloads of playback assets (the soundfont)
+      // through this same error event; those are not render failures.
+      const label =
+        e instanceof alphaTab.FileLoadError ? 'Could not load a playback file: ' : 'Could not render this piece: '
+      setError(`${label}${errorMessage(e)}`)
     }
 
     instance.scoreLoaded.on(onScoreLoaded)
