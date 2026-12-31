@@ -34,13 +34,24 @@ export const LAYOUT_MODES: Record<Layout, alphaTab.LayoutMode> = {
   horizontal: alphaTab.LayoutMode.Horizontal,
 }
 
+/** A GP3, GP4 or GP5 file opens with a length byte and then this text. */
+const GP3_TO_5_HEADER = 'FICHIER GUITAR PRO '
+
 /**
- * How Guitar Pro files are read, for rendering and for import metadata alike.
+ * The encoding a file's text is read with, for rendering and for import
+ * metadata alike.
  *
- * GP3-5 files store Windows-1252, but alphaTab 1.8.4 defaults to utf-8.
- * (The dedicated importer.gp3To5encoding setting is 1.9.0+ only.)
- * Safe here because the collection is 100% gp3/gp4/gp5.
+ * GP3-5 files store Windows-1252. Everything newer holds its text as UTF-8
+ * XML: a .gpx in a container of its own, a .gp in a zip. alphaTab 1.8.4 has
+ * one encoding for all of them, so it is chosen per file. (The dedicated
+ * importer.gp3To5encoding setting is 1.9.0+ only.)
  */
+export function fileEncoding(bytes: Uint8Array): string {
+  const header = String.fromCharCode(...bytes.subarray(1, 1 + GP3_TO_5_HEADER.length))
+  return header === GP3_TO_5_HEADER ? 'windows-1252' : 'utf-8'
+}
+
+/** What the viewer starts with, until its first file says otherwise: the bundled pieces are GP5. */
 export const IMPORTER_SETTINGS: alphaTab.json.ImporterSettingsJson = {
   encoding: 'windows-1252',
 }
