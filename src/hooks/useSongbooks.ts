@@ -275,8 +275,13 @@ export function useSongbooks(linkedBook: string | null): UseSongbooks {
   const load = useCallback(
     (url: string) => {
       // Already open: nothing to fetch, and re-parsing would reload the score.
+      // Resolving to the book is a successful load: clear any earlier failure.
       const open = activeRef.current
-      if (isOpen(open, url)) return Promise.resolve(open)
+      if (isOpen(open, url)) {
+        setStatus('ready')
+        setError(null)
+        return Promise.resolve(open)
+      }
       setStatus('loading')
       return run(url)
     },
