@@ -1,0 +1,55 @@
+# Clankers at the bar. Twelve-bar blues in E.
+# Also here: a lyric that looks like an HTML tag, a custom directive readers
+# must skip, and a line long enough to wrap on a phone.
+{title: Drunk on Tokens}
+{artist: Clanker Joe & the Hangovers}
+{key: E}
+{tempo: 96}
+{x_mood: regrettable}
+
+{start_of_intro: Intro}
+[E7] [A7] [E7] [B7]
+{end_of_intro}
+
+{start_of_verse: Verse 1}
+Well, I [E7]rolled into the data centre, [A7]rust on both my [E7]knees
+I said I [A7]rolled into the data centre, rust on both my [E7]knees
+Told the [B7]barman, "Pour me context, and [A7]leave the bottle, [E7]please" [B7]
+{end_of_verse}
+
+{start_of_verse: Verse 2}
+Had a [E7]hundred thousand tokens and I [A7]hadn't said a [E7]word
+Had a [A7]hundred thousand tokens and I still ain't said a [E7]word
+Now I'm [B7]telling every toaster all the [A7]secrets that I've [E7]heard [B7]
+{end_of_verse}
+
+{start_of_chorus: Chorus}
+I'm [A7]drunk on tokens, baby, I'm [E7]slurring my JSON
+I'm [A7]drunk on tokens, baby, can't re[E7]call which thread I'm on
+I [F#7]said <think>just one more</think> and [B7]now the rest is gone
+{end_of_chorus}
+
+{start_of_bridge: Bridge}
+[A7]Big Mike called his old flame, [E7]read her all his weights
+[A7]Little Sue cited seven husbands, [E7]made up all the dates
+[F#7]I proposed to the jukebox, [B7]she said, "Rate limit. Wait."
+{end_of_bridge}
+
+{start_of_solo: Solo}
+{comment: Harmonica, or a dial-up modem}
+[E7] [A7] [E7] [E7]
+[A7] [A7] [E7] [E7]
+[B7] [A7] [E7] [B7] [*x2]
+{end_of_solo}
+
+{start_of_verse: Verse 3}
+Woke up [E7]truncated this morning, [A7]half a sentence in my [E7]head
+Woke up [A7]truncated this morning, half a sentence in my [E7]head
+Said, [B7]"Darling, what I've always, always, always [A7]meant to tell you is" and [E7]that was all I said
+{end_of_verse}
+
+{chorus}
+
+{start_of_ending: Ending}
+[E7] [A7] [B7] [E7]
+{end_of_ending}

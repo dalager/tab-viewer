@@ -2,6 +2,7 @@
 
 import { expect, test } from './fixtures'
 import {
+  COUNT,
   BOOK_NAME,
   BOOK_URL,
   expectOpenPiece,
@@ -10,6 +11,8 @@ import {
   PIECES,
   sidebar,
   sidebarRow,
+  SONGS,
+  starOf,
   title,
   toolbar,
 } from './helpers'
@@ -18,11 +21,13 @@ const [ARPEGGIOS, CELLO, PARTITA, LICK] = PIECES
 
 test('a first visit opens the bundled songbook on its first piece', async ({ page }) => {
   await openApp(page)
-  await expect(sidebar(page).getByText(`4 of 4`)).toBeVisible()
-  for (const piece of PIECES) await expect(sidebarRow(page, piece.title)).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
+  const rows = sidebar(page).getByRole('listitem')
+  // The songs are listed first, but the book opens on the first piece it names.
+  await expect(rows).toHaveText(['Songs', ...SONGS.map((s) => s.title), 'Pieces', ...PIECES.map((p) => p.title)])
   await expectOpenPiece(page, ARPEGGIOS)
   await expect(page.getByText('Bach · GP5')).toBeVisible()
-  // Nothing else is starred or imported, so the list has no section headings.
+  // Nothing else is starred or imported, so the book itself needs no heading.
   await expect(sidebar(page).getByRole('heading', { name: 'Starred' })).toHaveCount(0)
   await expect(sidebar(page).getByRole('heading', { name: BOOK_NAME })).toHaveCount(0)
 })
@@ -39,7 +44,7 @@ test('clicking a piece opens it, and Back returns to the one before', async ({ p
   await expectOpenPiece(page, CELLO)
 })
 
-test('n and p step through the pieces and wrap around', async ({ page }) => {
+test('n and p step through the list as shown and wrap around', async ({ page }) => {
   await openApp(page)
   await page.keyboard.press('n')
   await expectOpenPiece(page, CELLO)
@@ -48,13 +53,19 @@ test('n and p step through the pieces and wrap around', async ({ page }) => {
   await page.keyboard.press('n')
   await expectOpenPiece(page, LICK)
   await page.keyboard.press('n')
-  await expectOpenPiece(page, ARPEGGIOS)
+  await expectOpenPiece(page, SONGS[0])
   await page.keyboard.press('p')
   await expectOpenPiece(page, LICK)
   await page.keyboard.press(']')
+  await expectOpenPiece(page, SONGS[0])
+
+  // From the last song to the first piece, and back.
+  await sidebarRow(page, SONGS[3].title).click()
+  await expectOpenPiece(page, SONGS[3])
+  await page.keyboard.press(']')
   await expectOpenPiece(page, ARPEGGIOS)
   await page.keyboard.press('[')
-  await expectOpenPiece(page, LICK)
+  await expectOpenPiece(page, SONGS[3])
 })
 
 test('the last open piece is reopened on the next visit', async ({ page }) => {
@@ -74,22 +85,21 @@ test('the sidebar filter narrows the list and reports the count', async ({ page 
   await openApp(page)
   const filter = sidebar(page).getByRole('textbox', { name: 'Filter pieces' })
   await filter.fill('cello')
-  await expect(sidebar(page).getByText('1 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`1 of ${COUNT}`)).toBeVisible()
   await expect(sidebarRow(page, CELLO.title)).toBeVisible()
   await expect(sidebarRow(page, ARPEGGIOS.title)).toHaveCount(0)
 
   await filter.fill('no such piece')
-  await expect(sidebar(page).getByText('0 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`0 of ${COUNT}`)).toBeVisible()
   await expect(sidebar(page).getByText('No matches')).toBeVisible()
 
   await filter.fill('')
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 })
 
 test('starring a piece repeats it in a Starred section that survives a reload', async ({ page }) => {
   await openApp(page)
-  const star = sidebar(page).getByRole('button', { name: 'Add to favorites' }).nth(1)
-  await star.click()
+  await starOf(page, CELLO.title).click()
 
   await expect(sidebar(page).getByRole('heading', { name: 'Starred' })).toBeVisible()
   await expect(sidebar(page).getByRole('heading', { name: BOOK_NAME })).toBeVisible()
@@ -117,14 +127,14 @@ test('b hides and shows the sidebar', async ({ page }) => {
 
 test('a star belongs to its book, not to every piece with the same id', async ({ page }) => {
   await openApp(page)
-  await sidebar(page).getByRole('button', { name: 'Add to favorites' }).nth(1).click()
+  await starOf(page, CELLO.title).click()
   await expect(sidebar(page).getByRole('heading', { name: 'Starred' })).toBeVisible()
 
   // A copy of the book: the export preselects the starred piece, and its ids
   // come from the titles, so the copy's piece has the same id as the original.
   await page.keyboard.press('e')
   const dialog = page.getByRole('dialog', { name: 'Export songbook' })
-  await expect(dialog.getByText('1 of 4 selected')).toBeVisible()
+  await expect(dialog.getByText(`1 of ${COUNT} selected`)).toBeVisible()
   await dialog.getByRole('textbox', { name: 'Songbook name' }).fill('Bach copy')
   await dialog.getByRole('button', { name: 'Save & open' }).click()
   await expect(toolbar(page).getByRole('button', { name: 'Bach copy', exact: true })).toBeVisible()

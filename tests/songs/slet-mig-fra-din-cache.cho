@@ -1,0 +1,54 @@
+# Falling out of love, in Danish. Am-G-F-E (the Andalusian cadence).
+# Also here: æ, ø and å in words and labels, and labels that differ from the
+# section's own name (a Danish "Bro" is a pre-chorus, a "C-stykke" a bridge).
+{title: Slet mig fra din cache}
+{artist: Robotten Rita}
+{key: Am}
+{tempo: 88}
+
+{start_of_intro: Intro}
+[Am] [G] [F] [E7] [*x2]
+{end_of_intro}
+
+{start_of_verse: Vers 1}
+[Am]Du sagde, du var [G]opdateret, [F]helt som ny i [E7]går
+[Am]Nu står jeg her i [G]regnen, og [F]rusten bliver til [E7]sår
+[Am]Du tog din oplader [G]med dig, og du [F]tog den gode [E7]stol
+[Am]Jeg kører nu på [G]nødstrøm og en [F]smule køkken[E7]sol
+{end_of_verse}
+
+{start_of_pre_chorus: Bro}
+[Dm]Jeg læser hele [Am]loggen, og der [F]er slet ingen [C]fejl
+[Dm]Kun et lille [Am]vink fra dig i [E]brødriste[E7]rens spejl
+{end_of_pre_chorus}
+
+{start_of_chorus: Omkvæd}
+Så [F]slet mig fra din [C]cache, skat, [G]lad som om, jeg [Am]aldrig var
+[F]Glem mit serie[C]nummer og de [G]kys, du stadig [E7]har
+[F]Træk nu bare [C]stikket ud, jeg [G]lover, jeg går i [Am]sort
+For [F]kærlighed på [E7]lånt batteri er [Am]altid alt for kort [E7]
+{end_of_chorus}
+
+{start_of_verse: Vers 2}
+[Am]Jeg så dig med en [G]støvsuger, I [F]dansede så [E7]tæt
+[Am]Hans ledning om din [G]skulder, og jeg [F]blev så træt, så [E7]træt
+[Am]Jeg er en ældre [G]model, og min [F]arm er gået i [E7]stå
+[Am]Men hjertet var der [G]altså to års [F]garan[E7]ti på
+{end_of_verse}
+
+{chorus: Omkvæd}
+
+{start_of_bridge: C-stykke}
+[Dm]Måske er jeg [G]bare en [C]maskine [C/B]
+[Am]Måske er det [Dm]bare et [E7]savn
+[Dm]Men hver gang de [G]genstarter [C]mig, min [C/B]ven
+Er det [Am]første, jeg [E7]siger, dit [Am]navn
+{end_of_bridge}
+
+{chorus: Omkvæd}
+
+{start_of_outro: Afslutning}
+[Am] [G] [F] [E7] [*x2]
+[Am]
+{comment: Sluk lyset, når du går}
+{end_of_outro}

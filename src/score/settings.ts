@@ -3,6 +3,11 @@ import * as alphaTab from '@coderline/alphatab'
 export const MIN_SCALE = 0.4
 export const MAX_SCALE = 3.0
 
+/** A zoom within the limits, rounded to a tenth so that repeated steps do not drift. */
+export function clampScale(value: number): number {
+  return Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, value)) * 10) / 10
+}
+
 /**
  * General MIDI nylon acoustic guitar.
  *

@@ -25,6 +25,7 @@ import { Tile, TOUCH_SIZE, TILE_CLASS } from '@/components/ToolButton'
 import { TrackPicker } from '@/components/TrackPicker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { linkLabel } from '@/lib/permalink'
 import { cn } from '@/lib/utils'
 import { LAYOUT_LABELS } from '@/score/settings'
 
@@ -106,24 +107,33 @@ function PracticeTiles(props: ToolbarProps) {
   )
 }
 
+/** Which tracks of the score are shown, and how it is laid out. */
+function ScoreTiles(props: ToolbarProps) {
+  return (
+    <>
+      <TrackPicker
+        tile
+        tracks={props.tracks}
+        selected={props.selectedTracks}
+        onChange={props.onTracksChange}
+        muted={props.mutedTracks}
+        onToggleMute={props.onToggleMute}
+      />
+      <Tile
+        icon={props.layout === 'horizontal' ? MoveHorizontal : FileText}
+        label={`Layout: ${LAYOUT_LABELS[props.layout]}`}
+        caption={LAYOUT_LABELS[props.layout]}
+        onClick={props.onCycleLayout}
+      />
+    </>
+  )
+}
+
 function ViewTiles(props: ToolbarProps) {
   return (
     <Section title="View">
       <Tiles>
-        <TrackPicker
-          tile
-          tracks={props.tracks}
-          selected={props.selectedTracks}
-          onChange={props.onTracksChange}
-          muted={props.mutedTracks}
-          onToggleMute={props.onToggleMute}
-        />
-        <Tile
-          icon={props.layout === 'horizontal' ? MoveHorizontal : FileText}
-          label={`Layout: ${LAYOUT_LABELS[props.layout]}`}
-          caption={LAYOUT_LABELS[props.layout]}
-          onClick={props.onCycleLayout}
-        />
+        {props.hasScore && <ScoreTiles {...props} />}
         <Tile icon={ZoomOut} label="Zoom out" caption="Smaller" onClick={() => props.onZoom(-0.1)} />
         <Button variant="ghost" onClick={props.onResetZoom} aria-label="Reset zoom" className={TILE_CLASS}>
           <span className="text-sm">{Math.round(props.scale * 100)}%</span>
@@ -146,10 +156,10 @@ function LibraryRows({ close, ...props }: ToolbarProps & { close: (action: () =>
         onClick={close(props.onOpenSongbooks)}
       />
       <Row icon={Search} label="Find a piece" onClick={close(props.onOpenPalette)} />
-      <Row icon={Upload} label="Import files" note="Guitar Pro files or a .sbk" onClick={close(props.onImport)} />
+      <Row icon={Upload} label="Import files" note="Guitar Pro or ChordPro files, or a .sbk" onClick={close(props.onImport)} />
       <Row
         icon={props.linkCopied ? Check : Link}
-        label={props.linkCopied ? 'Link copied' : 'Copy link to this bar'}
+        label={props.linkCopied ? 'Link copied' : linkLabel(props.hasScore)}
         note={props.linkBlocked}
         onClick={props.onCopyLink}
         disabled={props.linkBlocked !== null}
@@ -195,7 +205,7 @@ export function ToolbarMenu(props: ToolbarProps) {
         collisionPadding={8}
         className="max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-1rem))] gap-0 overflow-y-auto p-0"
       >
-        <PracticeTiles {...props} />
+        {props.hasScore && <PracticeTiles {...props} />}
         <ViewTiles {...props} />
         <LibraryRows {...props} close={close} />
       </PopoverContent>

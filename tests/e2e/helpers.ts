@@ -10,13 +10,27 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const BOOK_URL = '/songbooks/bach-for-guitar.sbk'
 export const BOOK_NAME = 'Starter pieces'
 
-/** The bundled book's pieces, in sidebar order (see songbooks/bach-for-guitar.sbk). */
+/**
+ * The bundled book's Guitar Pro pieces, in the book's order (see
+ * songbooks/bach-for-guitar.sbk). The sidebar lists them after the songs.
+ */
 export const PIECES = [
   { id: 'arpeggios', title: 'Arpeggios' },
   { id: 'cello-prelude-1-in-b-major', title: 'Cello Prelude 1 In B Major' },
   { id: 'partita-no-3-in-e-major-s-1006-preludio', title: 'Partita No 3 In E Major S 1006 Preludio' },
   { id: 'my-jazz-lick', title: 'My Jazz Lick' },
 ] as const
+
+/** Its songs with chords, which the book names after the pieces. */
+export const SONGS = [
+  { id: 'handshake-protocol', title: 'Handshake Protocol' },
+  { id: 'drunk-on-tokens', title: 'Drunk on Tokens' },
+  { id: 'misaligned', title: 'Misaligned' },
+  { id: 'slet-mig-fra-din-cache', title: 'Slet mig fra din cache' },
+] as const
+
+/** How many pieces of either kind the bundled book holds. */
+export const COUNT = PIECES.length + SONGS.length
 
 export const SBK_PATH = path.resolve(import.meta.dirname, '../../songbooks/bach-for-guitar.sbk')
 
@@ -43,6 +57,13 @@ export const sidebar = (page: Page) => page.getByRole('complementary')
 export const title = (page: Page) => toolbar(page).getByRole('heading', { level: 1 })
 export const sidebarRow = (page: Page, name: string): Locator =>
   sidebar(page).getByRole('button', { name, exact: true })
+
+/** The star in the sidebar row of the piece with this title. */
+export const starOf = (page: Page, name: string): Locator =>
+  sidebar(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name, exact: true }) })
+    .getByRole('button', { name: 'Add to favorites' })
 
 /**
  * Puts these localStorage entries in place before the app's first load only,
@@ -88,7 +109,7 @@ export async function openApp(page: Page, path = '/') {
 }
 
 /** Waits for the given piece to be the open one, in the toolbar and the address bar. */
-export async function expectOpenPiece(page: Page, piece: (typeof PIECES)[number]) {
+export async function expectOpenPiece(page: Page, piece: { id: string; title: string }) {
   await expect(title(page)).toHaveText(piece.title)
   await expect(page).toHaveURL(pieceUrl(piece.id))
 }

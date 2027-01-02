@@ -27,6 +27,7 @@ import { Divider, ToolButton } from '@/components/ToolButton'
 import { ToolbarMenu } from '@/components/ToolbarMenu'
 import { TrackPicker } from '@/components/TrackPicker'
 import { Button } from '@/components/ui/button'
+import { linkLabel } from '@/lib/permalink'
 import { LAYOUT_LABELS, type Layout } from '@/score/settings'
 import type { BarRange } from '@/score/range'
 import type { ScoreTrack } from '@/score/tracks'
@@ -34,6 +35,8 @@ import type { TabEntry } from '@/types'
 
 export interface ToolbarProps {
   tab: TabEntry | null
+  /** False for a song with chords: the controls that work on a score are left out. */
+  hasScore: boolean
   tracks: ScoreTrack[]
   selectedTracks: Set<number>
   onTracksChange: (next: Set<number>) => void
@@ -121,22 +124,24 @@ function SongbookButton({
 }
 
 function CopyLinkButton({
+  hasScore,
   linkCopied,
   linkBlocked,
   onCopyLink,
-}: Pick<ToolbarProps, 'linkCopied' | 'linkBlocked' | 'onCopyLink'>) {
+}: Pick<ToolbarProps, 'hasScore' | 'linkCopied' | 'linkBlocked' | 'onCopyLink'>) {
   return (
     <ToolButton
       icon={linkCopied ? Check : Link}
       label={linkCopied ? 'Link copied' : 'Copy link'}
-      title={linkBlocked ?? (linkCopied ? 'Link copied (c)' : 'Copy link to this bar (c)')}
+      title={linkBlocked ?? `${linkCopied ? 'Link copied' : linkLabel(hasScore)} (c)`}
       onClick={onCopyLink}
       disabled={linkBlocked !== null}
     />
   )
 }
 
-function ViewControls(
+/** Which tracks of the score are shown, and how it is laid out. */
+function ScoreControls(
   props: Pick<
     ToolbarProps,
     | 'tracks'
@@ -146,9 +151,6 @@ function ViewControls(
     | 'onToggleMute'
     | 'layout'
     | 'onCycleLayout'
-    | 'scale'
-    | 'onZoom'
-    | 'onResetZoom'
   >,
 ) {
   return (
@@ -167,6 +169,13 @@ function ViewControls(
         onClick={props.onCycleLayout}
       />
       <Divider />
+    </>
+  )
+}
+
+function ZoomControls(props: Pick<ToolbarProps, 'scale' | 'onZoom' | 'onResetZoom'>) {
+  return (
+    <>
       <ToolButton
         icon={ZoomOut}
         label="Zoom out"
@@ -309,10 +318,27 @@ function WindowControls(
   )
 }
 
+/** Play at any width, and the practice controls from tablet width up. */
+function PlayerControls(props: ToolbarProps) {
+  return (
+    <>
+      <div className="hidden md:contents">
+        <Divider />
+      </div>
+      <PlayPauseButton {...props} />
+      <div className="hidden items-center gap-1 md:flex">
+        <PracticeControls {...props} />
+      </div>
+      <SelectionChip selection={props.selection} onClearSelection={props.onClearSelection} />
+    </>
+  )
+}
+
 /**
  * The list toggle, the piece's title and Play are always shown. Practice
  * controls join them from tablet width (md), and the rest from laptop width
- * (lg); below that, what is left out is in the menu at the end.
+ * (lg); below that, what is left out is in the menu at the end. A song with
+ * chords has no score, so the controls that work on one are left out for it.
  */
 export function Toolbar(props: ToolbarProps) {
   return (
@@ -338,22 +364,16 @@ export function Toolbar(props: ToolbarProps) {
         <ToolButton
           icon={Upload}
           label="Import"
-          title="Import Guitar Pro files or a .sbk (i), or drop them anywhere"
+          title="Import Guitar Pro or ChordPro files, or a .sbk (i), or drop them anywhere"
           onClick={props.onImport}
         />
         <CopyLinkButton {...props} />
         <Divider />
-        <ViewControls {...props} />
+        {props.hasScore && <ScoreControls {...props} />}
+        <ZoomControls {...props} />
       </div>
 
-      <div className="hidden md:contents">
-        <Divider />
-      </div>
-      <PlayPauseButton {...props} />
-      <div className="hidden items-center gap-1 md:flex">
-        <PracticeControls {...props} />
-      </div>
-      <SelectionChip selection={props.selection} onClearSelection={props.onClearSelection} />
+      {props.hasScore && <PlayerControls {...props} />}
 
       <div className="hidden items-center gap-1 lg:flex">
         <Divider />

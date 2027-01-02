@@ -7,8 +7,8 @@ export function EmptyLibrary(picker: SongbookPickerProps) {
       <div className="w-full max-w-lg">
         <h2 className="text-lg font-semibold text-neutral-900">Load a songbook</h2>
         <p className="mt-1 mb-6 text-sm text-neutral-500">
-          Paste the URL of a songbook, pick one below, or drop a .sbk songbook or Guitar Pro
-          files anywhere.
+          Paste the URL of a songbook, pick one below, or drop a .sbk songbook, or
+          Guitar Pro or ChordPro files, anywhere.
         </p>
         <SongbookPicker {...picker} />
       </div>

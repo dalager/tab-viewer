@@ -1,4 +1,4 @@
-import { IMPORT_ACCEPT } from '@/hooks/useImportedTabs'
+import { IMPORT_EXTENSIONS } from '@/hooks/useImportedTabs'
 
 /** Shown over the whole app while files are dragged across it. */
 export function FileDropOverlay() {
@@ -7,7 +7,7 @@ export function FileDropOverlay() {
       <div className="rounded-xl border-2 border-dashed border-neutral-400 px-10 py-8 text-center">
         <p className="text-base font-medium text-neutral-900">Drop to import</p>
         <p className="mt-1 text-sm text-neutral-500">
-          A .sbk songbook, or Guitar Pro files ({IMPORT_ACCEPT})
+          A .sbk songbook, or Guitar Pro or ChordPro files ({IMPORT_EXTENSIONS.map((e) => `.${e}`).join(', ')})
         </p>
       </div>
     </div>

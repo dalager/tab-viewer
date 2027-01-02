@@ -1,13 +1,14 @@
-/** Guitar Pro files the user imported themselves: which files qualify, and their IndexedDB store. */
+/** Files the user imported themselves: which files qualify, and their IndexedDB store. */
 
+import { CHORD_SHEET_EXTENSIONS } from '@/chords/files'
 import { IMPORTED_STORE, withStore } from '@/lib/db'
 import { afterLast } from '@/lib/utils'
 
 /** Every imported piece's id starts with this, so stored ids can be told apart. */
 export const IMPORTED_ID_PREFIX = 'imported-'
 
-/** Formats alphaTab can open. gp3-5 are binary, gpx/gp are zipped XML. */
-export const IMPORT_EXTENSIONS = ['gp3', 'gp4', 'gp5', 'gpx', 'gp']
+/** Guitar Pro, which alphaTab opens (gp3-5 are binary, gpx/gp are zipped XML), and ChordPro. */
+export const IMPORT_EXTENSIONS = ['gp3', 'gp4', 'gp5', 'gpx', 'gp', ...CHORD_SHEET_EXTENSIONS]
 export const IMPORT_ACCEPT = IMPORT_EXTENSIONS.map((e) => `.${e}`).join(',')
 
 export interface ImportedRecord {
@@ -40,11 +41,11 @@ export function newImportId(): string {
   return `${IMPORTED_ID_PREFIX}${uuid}`
 }
 
-/** The file's extension, lower case; throws unless alphaTab can open it. */
+/** The file's extension, lower case; throws unless the app can open it. */
 export function importExtension(fileName: string): string {
   const ext = afterLast(fileName, '.').toLowerCase()
   if (!IMPORT_EXTENSIONS.includes(ext)) {
-    throw new Error(`${fileName}: not a Guitar Pro file (${IMPORT_ACCEPT})`)
+    throw new Error(`${fileName}: not a Guitar Pro or ChordPro file (${IMPORT_ACCEPT})`)
   }
   return ext
 }

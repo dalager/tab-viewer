@@ -21,6 +21,7 @@ import { useHotkeys } from '@/hooks/useHotkeys'
 import { useImportedTabs } from '@/hooks/useImportedTabs'
 import { type Overlay, useOverlay } from '@/hooks/useOverlay'
 import { usePieceSelection } from '@/hooks/usePieceSelection'
+import { useReader } from '@/hooks/useReader'
 import { useSidebar } from '@/hooks/useSidebar'
 import { useSongbooks } from '@/hooks/useSongbooks'
 import { addCollectionParam, parseLocation } from '@/lib/permalink'
@@ -30,7 +31,7 @@ import { SPEED_STEP } from '@/score/settings'
 import { SHORTCUTS, type ShortcutActions } from '@/shortcuts'
 import type { TabEntry } from '@/types'
 
-/** Every piece on offer: imports first, so they sit at the top of the sidebar. */
+/** Every piece on offer, as its book orders it: imports first, so they sit at the top of the sidebar. */
 function allPieces(imported: TabEntry[], book: Songbook | null): TabEntry[] {
   return book ? [...imported, ...book.tabs] : imported
 }
@@ -46,7 +47,7 @@ function startOverlay(linkedCollection: string | null): Overlay | null {
 }
 
 /**
- * Loads the open piece into the score, starting at its beginning on both
+ * Loads the open piece into its reader, starting at its beginning on both
  * axes. Returns a way to do so again, for a piece that failed to load.
  */
 function useShowPiece(
@@ -63,9 +64,25 @@ function useShowPiece(
     viewportRef.current?.scrollTo({ top: 0, left: 0 })
   }, [piece, ready, loadFile, viewportRef])
   // Before the browser handles another key: until the load has started, the
-  // piece before this one still passes for the open one (see barInView).
+  // piece before this one still passes for the open one (see useBarInView).
   useLayoutEffect(show, [show])
   return show
+}
+
+/**
+ * The (1-based) bar to link to: the one under the cursor if it is showing,
+ * else the first bar in view. While the open piece is loading, or failed to
+ * load, the score on screen is still the piece before it, and its bars say
+ * nothing about the open one: then the link is to the start. A song with
+ * chords has no bars at all.
+ */
+function useBarInView(reader: UseAlphaTab, isSong: boolean): () => number | null {
+  const { currentBar, topVisibleBar } = reader
+  const scoreIsOpenPiece = !reader.isLoading && reader.error === null
+  return useCallback(() => {
+    if (isSong) return null
+    return scoreIsOpenPiece ? (currentBar() ?? topVisibleBar()) + 1 : 1
+  }, [isSong, scoreIsOpenPiece, currentBar, topVisibleBar])
 }
 
 interface ShortcutContext {
@@ -79,6 +96,7 @@ interface ShortcutContext {
 }
 
 interface ToolbarContext extends ShortcutContext {
+  hasScore: boolean
   book: Songbook | null
   sidebarOpen: boolean
   linkCopied: boolean
@@ -89,6 +107,7 @@ function toolbarProps(ctx: ToolbarContext): React.ComponentProps<typeof Toolbar>
   const { score, selection, overlay, files, fullscreen, book } = ctx
   return {
     tab: selection.selected,
+    hasScore: ctx.hasScore,
     tracks: score.tracks,
     selectedTracks: score.selectedTracks,
     onTracksChange: score.setSelectedTracks,
@@ -208,19 +227,10 @@ export default function App() {
     renderVersion: score.renderVersion,
     seekToBar: score.seekToBar,
   })
-  const { selected, onBookLoaded, select } = selection
+  const { listed, selected, onBookLoaded, select } = selection
+  const { reader, song, songViewportRef } = useReader(score, selected)
 
-  // Links to the bar under the cursor if one is showing, else the first bar in
-  // view. While the open piece is loading, or failed to load, the score on
-  // screen is still the piece before it, and its bars say nothing about the
-  // open one: then the link is to the start.
-  const { currentBar, topVisibleBar } = score
-  const scoreIsOpenPiece = !score.isLoading && score.error === null
-  const barInView = useCallback(
-    () => (scoreIsOpenPiece ? (currentBar() ?? topVisibleBar()) + 1 : 1),
-    [scoreIsOpenPiece, currentBar, topVisibleBar],
-  )
-  const link = useCopyLink(selection.link, barInView)
+  const link = useCopyLink(selection.link, useBarInView(reader, song !== null))
 
   const { close: closeOverlay } = overlay
   const onBookOpened = useCallback(
@@ -238,15 +248,15 @@ export default function App() {
   })
   const drop = useFileDrop((dropped) => void files.importAll(dropped))
 
-  const showAgain = useShowPiece(score, selected, viewportRef)
+  const showAgain = useShowPiece(reader, selected, viewportRef)
 
   const copyLink = () => void link.copy()
-  const context = { score, selection, overlay, files, fullscreen, copyLink, toggleSidebar }
+  const context = { score: reader, selection, overlay, files, fullscreen, copyLink, toggleSidebar }
   // Picking the open piece leaves it as it is, so it plays on. Only if it
   // failed is it loaded again.
   const pick = (piece: PieceRef) => {
     select(piece)
-    if (score.error && pieceKey(piece) === selection.selectedKey) showAgain()
+    if (reader.error && pieceKey(piece) === selection.selectedKey) showAgain()
   }
   const pickFromList = (piece: PieceRef) => {
     pick(piece)
@@ -264,14 +274,14 @@ export default function App() {
       {drop.dragging && <FileDropOverlay />}
 
       <Toolbar
-        {...toolbarProps({ ...context, book, sidebarOpen: sidebar.open, linkCopied: link.copied })}
+        {...toolbarProps({ ...context, hasScore: song === null, book, sidebarOpen: sidebar.open, linkCopied: link.copied })}
       />
 
       <div className="relative flex min-h-0 flex-1">
         {sidebar.open && (
           <SidebarDrawer overlay={sidebar.overlay} onClose={sidebar.close}>
             <TabSidebar
-              tabs={allTabs}
+              tabs={listed}
               bookNames={bookNames}
               selectedKey={selection.selectedKey}
               favorites={favorites}
@@ -284,9 +294,11 @@ export default function App() {
         <ScoreView
           viewportRef={viewportRef}
           canvasRef={canvasRef}
-          isLoading={score.isLoading}
-          error={score.error ?? imports.error}
-          cursorVisible={score.cursorVisible}
+          isLoading={reader.isLoading}
+          error={reader.error ?? imports.error}
+          cursorVisible={reader.cursorVisible}
+          song={song}
+          songViewportRef={songViewportRef}
         />
         {settled && allTabs.length === 0 && (
           <EmptyLibrary
@@ -298,7 +310,7 @@ export default function App() {
         )}
       </div>
 
-      <TabCommandPalette tabs={allTabs} {...overlay.dialogProps('palette')} onSelect={pickFromList} />
+      <TabCommandPalette tabs={listed} {...overlay.dialogProps('palette')} onSelect={pickFromList} />
       <SongbookDialog
         onOpenFile={files.pickFiles}
         songbooks={songbooks}

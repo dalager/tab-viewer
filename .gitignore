@@ -45,3 +45,6 @@ CLAUDE.md
 # Coverage (npm run test:coverage)
 coverage
 dist-coverage
+
+# Private practice songs: the lyrics are under copyright and this repo is public
+lyricstabs/

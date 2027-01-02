@@ -1,14 +1,8 @@
 import type * as alphaTab from '@coderline/alphatab'
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { barStarts, computeSystemTops } from '@/score/bounds'
-import { firstVisibleBar, PAGE_FRACTION, pageBy, scrollToEdge } from '@/score/paging'
-import {
-  LAYOUT_CYCLE,
-  LAYOUT_MODES,
-  type Layout,
-  MAX_SCALE,
-  MIN_SCALE,
-} from '@/score/settings'
+import { firstVisibleBar, pageBy, pageFraction, scrollToEdge } from '@/score/paging'
+import { clampScale, LAYOUT_CYCLE, LAYOUT_MODES, type Layout } from '@/score/settings'
 import {
   firstOnlyToggled,
   type ScoreTrack,
@@ -60,7 +54,7 @@ function useDisplaySettings(api: alphaTab.AlphaTabApi | null) {
 
   const zoomTo = useCallback(
     (value: number) => {
-      const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, value)) * 10) / 10
+      const next = clampScale(value)
       scaleRef.current = next
       setScale(next)
       applyDisplay((display) => {
@@ -134,9 +128,8 @@ function useScrolling(
 
   const page = useCallback(
     (direction: 1 | -1, size: 'full' | 'half' = 'full') => {
-      const fraction = size === 'full' ? PAGE_FRACTION : PAGE_FRACTION / 2
       if (viewportRef.current) {
-        pageBy(viewportRef.current, systemTops.current, direction, horizontal, fraction)
+        pageBy(viewportRef.current, systemTops.current, direction, horizontal, pageFraction(size))
       }
     },
     [viewportRef, horizontal],

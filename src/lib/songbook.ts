@@ -1,5 +1,5 @@
 /**
- * Songbooks: a JSON manifest, hosted at any URL, listing Guitar Pro files.
+ * Songbooks: a JSON manifest, hosted at any URL, listing Guitar Pro and ChordPro files.
  *
  *   { "songbook": 1, "name": "…", "songs": [{ "url": "tabs/air.gp5", "title": "Air" }] }
  *

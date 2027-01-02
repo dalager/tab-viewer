@@ -24,7 +24,7 @@ export interface SongbookPickerProps {
   collections: UseCollections
   /** Called after a book loads successfully, e.g. to select its first piece. */
   onLoaded: (book: Songbook) => void
-  /** Opens the file picker, which takes .sbk songbooks as well as Guitar Pro files. */
+  /** Opens the file picker, which takes .sbk songbooks as well as single pieces. */
   onOpenFile: () => void
 }
 
@@ -313,8 +313,8 @@ export function SongbookDialog({ open, onOpenChange, onLoaded, ...picker }: Song
         <DialogHeader>
           <DialogTitle>Songbooks</DialogTitle>
           <DialogDescription>
-            A songbook is a JSON file listing Guitar Pro files, or a .sbk file packing them
-            into one download. A collection lists songbooks.
+            A songbook is a JSON file listing Guitar Pro and ChordPro files, or a .sbk file
+            packing them into one download. A collection lists songbooks.
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[65vh] overflow-y-auto pr-1">

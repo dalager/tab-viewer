@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { ChordSheetView, type OpenSong } from '@/components/ChordSheetView'
 import { cn } from '@/lib/utils'
 
 interface ScoreViewProps {
@@ -8,11 +9,15 @@ interface ScoreViewProps {
   error: string | null
   cursorVisible: boolean
   className?: string
+  /** The open song with chords, shown instead of the score; null when a score is open. */
+  song: OpenSong | null
+  songViewportRef: RefObject<HTMLDivElement | null>
 }
 
 /**
  * .at-viewport is the scroll container: paging math and (phase 5)
- * player.scrollElement both operate on it.
+ * player.scrollElement both operate on it. While a song is shown it is
+ * made invisible rather than removed: alphaTab needs its width to render.
  */
 export function ScoreView({
   viewportRef,
@@ -21,6 +26,8 @@ export function ScoreView({
   error,
   cursorVisible,
   className,
+  song,
+  songViewportRef,
 }: ScoreViewProps) {
   return (
     <div
@@ -37,9 +44,16 @@ export function ScoreView({
         </div>
       )}
 
-      <div ref={viewportRef} className="at-viewport h-full w-full" tabIndex={-1}>
+      <div
+        ref={viewportRef}
+        className={cn('at-viewport h-full w-full', song && 'invisible')}
+        tabIndex={-1}
+      >
         <div ref={canvasRef} className="at-canvas" />
       </div>
+      {/* Each song is scrolled in an element of its own, so it starts at its top: one
+          they shared could still be finishing the smooth scroll of the song before. */}
+      {song && <ChordSheetView key={song.id} {...song} viewportRef={songViewportRef} />}
     </div>
   )
 }

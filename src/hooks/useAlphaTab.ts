@@ -19,6 +19,8 @@ export interface UseAlphaTab extends ScoreDisplay, PlaybackControls, PlayerSetti
   renderVersion: number
   /** Load a piece by URL; http for hosted songbooks, blob for .sbk pieces and imports. */
   loadFile: (url: string) => Promise<void>
+  /** Stops playing and drops a load on its way, for when the open piece is not a score. */
+  close: () => void
 }
 
 /**
@@ -132,6 +134,22 @@ function useLoadFile(
   )
 }
 
+/** Leaves the score for a piece of another kind: nothing loading, nothing playing, no error. */
+function useClose(
+  setIsLoading: (loading: boolean) => void,
+  setError: (error: string | null) => void,
+  startLoad: () => number,
+  stop: () => void,
+) {
+  return useCallback(() => {
+    // Taking a place in the load order makes whatever is in flight a stale load.
+    startLoad()
+    setIsLoading(false)
+    setError(null)
+    stop()
+  }, [setIsLoading, setError, startLoad, stop])
+}
+
 /**
  * Owns the single AlphaTabApi instance for the session, and is the only way
  * the rest of the app reaches it: callers get operations in the app's own
@@ -156,16 +174,19 @@ export function useAlphaTab(
     markRendered,
   } = useInstance(containerRef, viewportRef)
   const loadFile = useLoadFile(api, setIsLoading, setError, startLoad, isCurrentLoad, markRendered)
+  const transport = useTransport(api)
+  const close = useClose(setIsLoading, setError, startLoad, transport.stop)
 
   return {
     ...useScoreDisplay(api, score, renderVersion, viewportRef),
     ...usePlaybackControls(api, score),
     ...usePlayerSettings(api),
-    ...useTransport(api),
+    ...transport,
     ready: api !== null,
     isLoading,
     error,
     renderVersion,
     loadFile,
+    close,
   }
 }

@@ -67,3 +67,8 @@ export function piecePath(id: string, bar?: number | null, book?: string | null)
 export function pieceUrl(id: string, bar?: number | null, book?: string | null): string {
   return `${window.location.origin}${piecePath(id, bar, book)}`
 }
+
+/** What copying a link offers: a song with chords has no bars to link to. */
+export function linkLabel(hasScore: boolean): string {
+  return hasScore ? 'Copy link to this bar' : 'Copy link to this song'
+}

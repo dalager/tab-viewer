@@ -15,6 +15,7 @@ const noop = () => {}
 /** Everything about the Toolbar the copy-link behaviour does not depend on. */
 const inertProps = {
   tab: null,
+  hasScore: true,
   tracks: [],
   selectedTracks: new Set<number>(),
   onTracksChange: noop,

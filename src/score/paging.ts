@@ -4,7 +4,12 @@
  */
 
 /** Fraction of the viewport advanced by a full page, leaving a little overlap. */
-export const PAGE_FRACTION = 0.92
+const PAGE_FRACTION = 0.92
+
+/** The fraction to advance by for a page of this size. */
+export function pageFraction(size: 'full' | 'half'): number {
+  return size === 'full' ? PAGE_FRACTION : PAGE_FRACTION / 2
+}
 
 /** A master bar (0-based) and where it starts along the scroll axis. */
 export interface BarStart {

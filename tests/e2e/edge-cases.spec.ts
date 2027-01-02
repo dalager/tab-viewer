@@ -3,7 +3,7 @@
 // open.
 
 import { expect, type Page, test } from './fixtures'
-import { openApp, PIECES, SBK_PATH, seedStorage, sidebar, title, toolbar, unzipSbk } from './helpers'
+import { COUNT, openApp, PIECES, SBK_PATH, seedStorage, sidebar, title, toolbar, unzipSbk } from './helpers'
 
 const GP5 = Buffer.from(unzipSbk()['tabs/arpeggios.gp5'])
 
@@ -51,7 +51,7 @@ test('when the browser storage is full, imports and songbook files are refused',
     buffer: GP5,
   })
   await expect(page.getByText(/quota has been exceeded/)).toBeVisible()
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 
   await page.locator('input[type=file]').setInputFiles(SBK_PATH)
   const books = await openSongbooks(page)
@@ -66,7 +66,7 @@ test('when stored imports cannot be read, the app says so and still opens the so
   })
   await openApp(page)
   await expect(page.getByText(/storage is unavailable/)).toBeVisible()
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 })
 
 test('an import that cannot be removed stays, and the reason shows', async ({ page }) => {
@@ -76,7 +76,7 @@ test('an import that cannot be removed stays, and the reason shows', async ({ pa
     mimeType: 'application/octet-stream',
     buffer: GP5,
   })
-  await expect(sidebar(page).getByText('5 of 5')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT + 1} of ${COUNT + 1}`)).toBeVisible()
   await page.evaluate(() => {
     IDBObjectStore.prototype.delete = () => {
       throw new DOMException('The storage is read-only.', 'ReadOnlyError')
@@ -84,7 +84,7 @@ test('an import that cannot be removed stays, and the reason shows', async ({ pa
   })
   await sidebar(page).getByRole('button', { name: 'Remove imported piece' }).click()
   await expect(page.getByText(/storage is read-only/)).toBeVisible()
-  await expect(sidebar(page).getByText('5 of 5')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT + 1} of ${COUNT + 1}`)).toBeVisible()
 })
 
 test('favourites that are not JSON are ignored', async ({ page }) => {

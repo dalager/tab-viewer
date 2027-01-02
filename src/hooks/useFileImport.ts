@@ -5,7 +5,7 @@ import type { Songbook } from '@/lib/songbook'
 const isSongbookFile = (file: File) => file.name.toLowerCase().endsWith('.sbk')
 
 interface FileImportOptions {
-  /** Stores Guitar Pro files; resolves to the ids added. */
+  /** Stores single pieces; resolves to the ids added. */
   importFiles: (files: File[]) => Promise<string[]>
   /** Stores a .sbk and loads it; resolves to the book, or null on failure. */
   openBookFile: (file: File) => Promise<Songbook | null>
@@ -16,8 +16,8 @@ interface FileImportOptions {
 }
 
 /**
- * Files brought in from disk, through the file picker or a drop: Guitar Pro
- * files are imported, and a .sbk is opened as the songbook.
+ * Files brought in from disk, through the file picker or a drop: single
+ * pieces are imported, and a .sbk is opened as the songbook.
  */
 export function useFileImport({ importFiles, openBookFile, onBookOpened, select }: FileImportOptions) {
   const inputRef = useRef<HTMLInputElement>(null)

@@ -9,7 +9,7 @@ import {
 } from '@/lib/importedTabs'
 import { IMPORTED_BOOK } from '@/lib/pieces'
 import { errorMessage } from '@/lib/utils'
-import { readScoreMetadata } from '@/score/metadata'
+import { readMetadata } from '@/lib/metadata'
 import type { TabEntry } from '@/types'
 
 export { IMPORT_ACCEPT, IMPORT_EXTENSIONS } from '@/lib/importedTabs'
@@ -44,7 +44,7 @@ async function toRecord(file: File): Promise<ImportedRecord> {
   const bytes = await file.arrayBuffer()
   let meta: { title: string; artist: string }
   try {
-    meta = readScoreMetadata(bytes)
+    meta = readMetadata({ ext, bytes })
   } catch (e) {
     const reason = errorMessage(e)
     throw new Error(`${file.name}: could not be read (${reason})`)

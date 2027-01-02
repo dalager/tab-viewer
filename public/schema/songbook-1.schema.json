@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tabviewer.dalagerlabs.com/schema/songbook-1.schema.json",
   "title": "Songbook manifest, version 1",
-  "description": "A songbook.json: a named list of Guitar Pro files. Served on its own, song URLs resolve against the manifest's URL; inside a .sbk zip they resolve against the folder holding songbook.json. Extensions go in properties prefixed with \"x-\", which readers ignore.",
+  "description": "A songbook.json: a named list of Guitar Pro and ChordPro files. Served on its own, song URLs resolve against the manifest's URL; inside a .sbk zip they resolve against the folder holding songbook.json. Extensions go in properties prefixed with \"x-\", which readers ignore.",
   "type": "object",
   "required": ["songbook", "name", "songs"],
   "properties": {
@@ -44,11 +44,11 @@
       "required": ["url"],
       "properties": {
         "url": {
-          "description": "Where the Guitar Pro file (.gp3, .gp4, .gp5, .gpx or .gp) is: a relative reference, resolved as described above, or an absolute http(s) URL. Other schemes are rejected.",
+          "description": "Where the piece is, a Guitar Pro file (.gp3, .gp4, .gp5, .gpx or .gp) or a ChordPro file (.cho, .crd, .chopro, .chord or .pro): a relative reference, resolved as described above, or an absolute http(s) URL. Other schemes are rejected.",
           "type": "string",
           "format": "uri-reference",
           "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?:|(?![A-Za-z][A-Za-z0-9+.\\-]*:))\\S(?:.*\\S)?$",
-          "examples": ["tabs/air.gp5", "https://example.com/tabs/air.gp5"]
+          "examples": ["tabs/air.gp5", "songs/my-song.cho", "https://example.com/tabs/air.gp5"]
         },
         "id": {
           "description": "Stable slug used in links (/p/<id>) and to store favourites; keep it when editing the book. Should be unique within the songbook: readers suffix repeats (\"air\", \"air-2\"). Defaults to a slug of the file name.",

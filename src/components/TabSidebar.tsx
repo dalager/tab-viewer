@@ -1,14 +1,16 @@
 import { Star, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { isChordSheet } from '@/chords/files'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { Favorites } from '@/hooks/useFavorites'
 import { isImported, type PieceRef, pieceKey } from '@/lib/pieces'
+import { kindHeading, mixedBooks } from '@/lib/sections'
 import { cn, filterTabs } from '@/lib/utils'
 import type { TabEntry } from '@/types'
 
 interface TabSidebarProps {
-  /** Pieces grouped by book, in the order the sections are shown. */
+  /** Pieces in the order they are shown: by book, and by kind within it (see inSections). */
   tabs: TabEntry[]
   /** Section headings by book URL; a book missing here is headed "Songbook". */
   bookNames: Record<string, string>
@@ -27,27 +29,44 @@ function bookHeading(book: string, bookNames: Record<string, string>): string {
   return isImported({ book }) ? 'Imported' : (bookNames[book] ?? 'Songbook')
 }
 
-/**
- * Section label to show above row `i`, if it starts a new section: the first
- * row, and every row whose book differs from the one above. Labels are only
- * needed when there is more than one section.
- */
-function sectionHeading(
-  shown: TabEntry[],
-  i: number,
-  labelled: boolean,
-  bookNames: Record<string, string>,
-): string | null {
-  const book = shown[i].book
-  const startsSection = i === 0 || shown[i - 1].book !== book
-  return labelled && startsSection ? bookHeading(book, bookNames) : null
+/** Which headings the list needs, and what the books in it are called. */
+interface Sections {
+  /** Whether books are headed by name: only when there is more than one section. */
+  labelled: boolean
+  /** Books with both songs and scores, which are headed "Songs" and "Pieces". */
+  mixed: Set<string>
+  bookNames: Record<string, string>
 }
 
 function SectionHeading({ children }: { children: string }) {
   return (
-    <h3 className="w-full px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-      {children}
-    </h3>
+    <li>
+      <h3 className="w-full px-2.5 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        {children}
+      </h3>
+    </li>
+  )
+}
+
+/** A part of a book, set below the book's own heading. */
+function KindHeading({ children }: { children: string }) {
+  return (
+    <li>
+      <h4 className="w-full px-2.5 pt-2 pb-1 text-xs font-semibold text-neutral-500">{children}</h4>
+    </li>
+  )
+}
+
+/** The headings above a row, if it starts a book or a part of one. */
+function Headings({ tab, above, sections }: { tab: TabEntry; above?: TabEntry; sections: Sections }) {
+  const { labelled, mixed, bookNames } = sections
+  const startsBook = above?.book !== tab.book
+  const startsKind = startsBook || isChordSheet(above) !== isChordSheet(tab)
+  return (
+    <>
+      {labelled && startsBook && <SectionHeading>{bookHeading(tab.book, bookNames)}</SectionHeading>}
+      {mixed.has(tab.book) && startsKind && <KindHeading>{kindHeading(tab)}</KindHeading>}
+    </>
   )
 }
 
@@ -96,7 +115,10 @@ export function TabSidebar({
     () => filtered.filter(isFavorite),
     [filtered, isFavorite],
   )
-  const labelled = manyBooks || starred.length > 0
+  // By every piece rather than the filtered ones, so that headings do not
+  // come and go while typing.
+  const mixed = useMemo(() => mixedBooks(tabs), [tabs])
+  const sections = { labelled: manyBooks || starred.length > 0, mixed, bookNames }
 
   // Grow the list when the sentinel scrolls into the ScrollArea's viewport.
   useEffect(() => {
@@ -189,26 +211,15 @@ export function TabSidebar({
 
       <ScrollArea className="min-h-0 flex-1">
         <ul className="p-2">
-          {starred.length > 0 && (
-            <li>
-              <SectionHeading>Starred</SectionHeading>
-            </li>
-          )}
+          {starred.length > 0 && <SectionHeading>Starred</SectionHeading>}
           {starred.map((tab) => renderRow(tab, 'starred:'))}
 
-          {shown.map((tab, i) => {
-            const heading = sectionHeading(shown, i, labelled, bookNames)
-            return heading ? (
-              <Fragment key={pieceKey(tab)}>
-                <li>
-                  <SectionHeading>{heading}</SectionHeading>
-                </li>
-                {renderRow(tab)}
-              </Fragment>
-            ) : (
-              renderRow(tab)
-            )
-          })}
+          {shown.map((tab, i) => (
+            <Fragment key={pieceKey(tab)}>
+              <Headings tab={tab} above={shown[i - 1]} sections={sections} />
+              {renderRow(tab)}
+            </Fragment>
+          ))}
 
           {hasMore && (
             <li ref={sentinelRef} className="px-2.5 py-3 text-center text-xs text-neutral-400">

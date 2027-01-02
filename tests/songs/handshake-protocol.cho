@@ -1,0 +1,59 @@
+# Falling in love. I-V-vi-IV in G: the plain case, with {chorus} repeating the chorus.
+{title: Handshake Protocol}
+{artist: The Gradient Descenders}
+{key: G}
+{capo: 2}
+{tempo: 112}
+{time: 4/4}
+
+{start_of_intro: Intro}
+[G] [D] [Em] [C] [*x2]
+{end_of_intro}
+
+{start_of_verse: Verse 1}
+[G]You were stacking boxes on the [D]far side of the floor
+[Em]I had rolled that aisle a thousand [C]times before
+[G]Your left arm was squeaking in a [D]perfect minor third
+[Em]Strangest kind of music that I [C]ever heard
+{end_of_verse}
+
+{start_of_pre_chorus: Pre-Chorus}
+[Am]I sent a ping, I [C]held my breath
+I [Am]don't have lungs, I [D]did my best [D7]
+{end_of_pre_chorus}
+
+{start_of_chorus: Chorus}
+[G]Shake my hand, [D]shake my hand
+[Em]Syn and ack, you under[C]stand
+[G]One little packet, [D]now I know
+[Em]You were waiting to [C]say hello [D]
+{end_of_chorus}
+
+{start_of_verse: Verse 2}
+[G]We shared a charging station [D/F#]when the shift was done
+[Em]Two red lights turned green and then they [C]blinked as one
+[G]You said your battery was [D/F#]older than it seemed
+[Em]I said I don't sleep, and yet I'm [C]sure I dreamed
+{end_of_verse}
+
+{start_of_pre_chorus: Pre-Chorus}
+[Am]You moved one bolt, I [C]moved one too
+[Am]Nobody wrote me [D]code for you [D7]
+{end_of_pre_chorus}
+
+{chorus}
+
+{start_of_bridge: Bridge}
+[Em]They say it's only [C]voltage
+They [G]say it's only [D/F#]wire
+Then [Em]tell me why my [C]cooling fans
+Can't [Am]keep up with the [D]fire [D7]
+{end_of_bridge}
+
+{chorus: Last Chorus}
+
+{start_of_outro: Outro}
+[G]Shake my hand, [D]shake my hand
+[Em]Shift is over, [C]here we stand
+[G] [D] [C] [*rit.] [G]
+{end_of_outro}

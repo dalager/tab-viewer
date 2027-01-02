@@ -9,6 +9,7 @@ import {
   pieceKey,
   sameTarget,
 } from '@/lib/pieces'
+import { inSections } from '@/lib/sections'
 import type { Songbook } from '@/lib/songbook'
 import type { TabEntry } from '@/types'
 
@@ -256,7 +257,7 @@ function linkOf(piece: TabEntry | null, blocked: string | null): PieceRef | null
 interface PieceSelectionOptions {
   /** What the address named when the app started: a piece, a bar and its book. */
   startLink: Permalink
-  /** Every piece on offer, from every book. */
+  /** Every piece on offer, in the order of its book: a book opens on the first piece it names. */
   tabs: TabEntry[]
   /** URL of the loaded songbook, which Back/Forward compares links against. */
   bookUrl: string | null
@@ -277,8 +278,7 @@ interface PieceSelectionOptions {
 export function usePieceSelection(options: PieceSelectionOptions) {
   const { startLink, tabs, bookUrl, settled, loadBook, renderVersion, seekToBar } = options
   const { target, setTarget, select } = useTarget(startLink)
-  const selectedIndex = useMemo(() => tabs.findIndex((t) => sameTarget(t, target)), [tabs, target])
-  const selected = tabs[selectedIndex] ?? null
+  const selected = useMemo(() => tabs.find((t) => sameTarget(t, target)) ?? null, [tabs, target])
   const selectedBook = linkedBook(selected)
 
   // Fall back rather than show nothing once imports and the songbook have
@@ -314,12 +314,13 @@ export function usePieceSelection(options: PieceSelectionOptions) {
     setTarget((open) => pieceAfterLoad(loaded, open))
   }, [setTarget, bookUrl])
 
+  const listed = useMemo(() => inSections(tabs), [tabs])
   const goToPiece = useCallback(
     (offset: 1 | -1) => {
-      const next = neighbour(tabs, selectedIndex, offset)
+      const next = neighbour(listed, selected ? listed.indexOf(selected) : -1, offset)
       if (next) select(next)
     },
-    [tabs, selectedIndex, select],
+    [listed, selected, select],
   )
 
   const linkBlocked = linkBlockedReason(selected)
@@ -327,6 +328,8 @@ export function usePieceSelection(options: PieceSelectionOptions) {
 
   return {
     select,
+    /** Every piece in the order to list it in, which is also the one goToPiece steps through. */
+    listed,
     selected,
     selectedKey: selected ? pieceKey(selected) : null,
     link,

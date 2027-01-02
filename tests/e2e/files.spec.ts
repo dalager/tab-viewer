@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import { expect, type Page, test } from './fixtures'
 import {
+  COUNT,
   BOOK_NAME,
   expectScoreRendered,
   openApp,
@@ -11,6 +12,7 @@ import {
   SBK_PATH,
   sidebar,
   sidebarRow,
+  starOf,
   storedBookCount,
   title,
   unzipSbk,
@@ -60,7 +62,7 @@ test('dragging text over the app is ignored', async ({ page }) => {
   await openApp(page)
   await dropFiles(page, [])
   await expect(page.getByText('Drop to import')).toHaveCount(0)
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 })
 
 test('a dropped Guitar Pro file is imported and opened', async ({ page }) => {
@@ -97,9 +99,9 @@ test('files that are not tabs are refused, each with a reason', async ({ page })
     { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') },
     { name: 'noext', mimeType: 'application/octet-stream', buffer: Buffer.from('hello') },
   ])
-  await expect(page.getByText(/notes\.txt: not a Guitar Pro file/)).toBeVisible()
-  await expect(page.getByText(/noext: not a Guitar Pro file/)).toBeVisible()
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(page.getByText(/notes\.txt: not a Guitar Pro or ChordPro file/)).toBeVisible()
+  await expect(page.getByText(/noext: not a Guitar Pro or ChordPro file/)).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 })
 
 test('a .sbk that is not a songbook is refused with a message', async ({ page }) => {
@@ -119,7 +121,7 @@ test('a .sbk that is not a songbook is refused with a message', async ({ page })
 
 test('the export dialog picks the starred pieces, filters, and exports on Enter', async ({ page }) => {
   await openApp(page)
-  await sidebar(page).getByRole('button', { name: 'Add to favorites' }).nth(1).click()
+  await starOf(page, CELLO.title).click()
   await page.locator('input[type=file]').setInputFiles({
     name: 'my-own.gp5',
     mimeType: 'application/octet-stream',
@@ -130,11 +132,11 @@ test('the export dialog picks the starred pieces, filters, and exports on Enter'
   await page.keyboard.press('e')
   const dialog = page.getByRole('dialog', { name: 'Export songbook' })
   // Starred pieces start ticked; imports are labelled as such.
-  await expect(dialog.getByText('1 of 5 selected')).toBeVisible()
+  await expect(dialog.getByText(`1 of ${COUNT + 1} selected`)).toBeVisible()
   await expect(dialog.getByText('Imported', { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'None', exact: true }).click()
   await dialog.getByRole('button', { name: 'Starred' }).click()
-  await expect(dialog.getByText('1 of 5 selected')).toBeVisible()
+  await expect(dialog.getByText(`1 of ${COUNT + 1} selected`)).toBeVisible()
 
   const filter = dialog.getByRole('textbox', { name: 'Filter pieces to export' })
   await filter.fill('no such piece')

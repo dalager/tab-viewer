@@ -5,7 +5,7 @@ export interface TabEntry extends PieceRef {
   id: string
   title: string
   artist: string
-  /** gp3/gp4/gp5 for the bundled songbook; others may also be gpx or gp. */
+  /** The file's ending, lower case. It tells a song with chords (.cho) from a Guitar Pro score. */
   ext: string
   /** URL of the file: http(s) for hosted songbooks, blob: for .sbk pieces and imports. */
   file: string

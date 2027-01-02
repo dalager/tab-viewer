@@ -2,11 +2,13 @@
 
 import { expect, test } from './fixtures'
 import {
+  COUNT,
   BOOK_NAME,
   BOOK_URL,
   expectOpenPiece,
   openApp,
   PIECES,
+  SONGS,
   readManifest,
   sidebar,
   title,
@@ -20,7 +22,7 @@ test('o shows the loaded songbook, and Unload empties the app', async ({ page })
   await page.keyboard.press('o')
   const dialog = page.getByRole('dialog', { name: 'Songbooks' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByText(`4 pieces · ${new URL(BOOK_URL, page.url()).href}`)).toBeVisible()
+  await expect(dialog.getByText(`${COUNT} pieces · ${new URL(BOOK_URL, page.url()).href}`)).toBeVisible()
 
   await dialog.getByRole('button', { name: 'Unload' }).click()
   await page.keyboard.press('Escape')
@@ -60,7 +62,7 @@ test('a forgotten book returns to the suggestions and can be loaded by URL', asy
   await dialog.getByRole('button', { name: 'Load' }).click()
   await expect(dialog).toHaveCount(0)
   await expectOpenPiece(page, ARPEGGIOS)
-  await expect(sidebar(page).getByText('4 of 4')).toBeVisible()
+  await expect(sidebar(page).getByText(`${COUNT} of ${COUNT}`)).toBeVisible()
 })
 
 test('Download packs the loaded book into a .sbk with the same pieces', async ({ page }, testInfo) => {
@@ -76,5 +78,5 @@ test('Download packs the loaded book into a .sbk with the same pieces', async ({
   await file.saveAs(saved)
   const manifest = readManifest(saved)
   expect(manifest.name).toBe(BOOK_NAME)
-  expect(manifest.songs.map((s) => s.title)).toEqual(PIECES.map((p) => p.title))
+  expect(manifest.songs.map((s) => s.title)).toEqual([...PIECES, ...SONGS].map((p) => p.title))
 })

@@ -36,6 +36,7 @@ const noop = () => {}
 
 /** Everything about the Toolbar the piece's title does not depend on. */
 const toolbarExceptTab = {
+  hasScore: true,
   tracks: [],
   selectedTracks: new Set<number>(),
   onTracksChange: noop,

@@ -84,7 +84,7 @@ describe('make-collection', () => {
     ])
     expect(collection.books[0]).toMatchObject({
       name: 'Starter pieces',
-      songs: 4,
+      songs: 8,
       size: fs.statSync(sbk).size,
     })
   })
@@ -115,7 +115,7 @@ describe('make-collection', () => {
     fs.mkdirSync(dir)
     fs.copyFileSync(path.join(ROOT, 'songbooks/bach-for-guitar.sbk'), path.join(dir, 'ONLY.SBK'))
     run(dir)
-    expect(written(dir)).toMatchObject({ books: [{ url: 'ONLY.SBK', songs: 4 }] })
+    expect(written(dir)).toMatchObject({ books: [{ url: 'ONLY.SBK', songs: 8 }] })
   })
 
   it('takes the collection name from --name', () => {

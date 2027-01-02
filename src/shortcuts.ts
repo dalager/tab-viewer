@@ -77,7 +77,7 @@ export const SHORTCUTS: readonly Shortcut<ShortcutAction>[] = [
   collection(['c'], 'Copy link to current bar', 'copyLink'),
   collection(['o'], 'Open songbook', 'openSongbooks'),
   collection(['e'], 'Export pieces as a songbook', 'openExport'),
-  collection(['i'], 'Import Guitar Pro files or a .sbk', 'openImport'),
+  collection(['i'], 'Import Guitar Pro or ChordPro files, or a .sbk', 'openImport'),
 
   view(['f'], 'Toggle full screen', 'toggleFullscreen'),
   view(['b'], 'Toggle sidebar', 'toggleSidebar'),

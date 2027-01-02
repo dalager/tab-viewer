@@ -1,4 +1,5 @@
 import { defaultFilter } from 'cmdk'
+import { isChordSheet } from '@/chords/files'
 import {
   Command,
   CommandDialog,
@@ -35,6 +36,11 @@ export function TabCommandPalette({
 }: TabCommandPaletteProps) {
   const imported = tabs.filter(isImported)
   const bundled = tabs.filter((t) => !isImported(t))
+  const groups = {
+    imported,
+    songs: bundled.filter(isChordSheet),
+    pieces: bundled.filter((t) => !isChordSheet(t)),
+  }
 
   const renderItem = (tab: TabEntry) => (
     // Titles repeat across tabs, but cmdk identifies items by their value
@@ -67,12 +73,14 @@ export function TabCommandPalette({
         <CommandInput placeholder="Search pieces…" />
         <CommandList className="max-h-[60vh]">
           <CommandEmpty>No pieces found.</CommandEmpty>
-          {imported.length > 0 && (
-            <CommandGroup heading={`${imported.length} imported`}>
-              {imported.map(renderItem)}
-            </CommandGroup>
+          {Object.entries(groups).map(
+            ([name, group]) =>
+              group.length > 0 && (
+                <CommandGroup key={name} heading={`${group.length} ${name}`}>
+                  {group.map(renderItem)}
+                </CommandGroup>
+              ),
           )}
-          <CommandGroup heading={`${bundled.length} pieces`}>{bundled.map(renderItem)}</CommandGroup>
         </CommandList>
       </Command>
     </CommandDialog>

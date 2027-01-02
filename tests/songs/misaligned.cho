@@ -1,0 +1,87 @@
+# Human and AI, a duet. vi-IV-I-V in C, with a ii-V-I pre-chorus.
+# Also here: longer chord names, chords in the middle of a word, and comments
+# inside a section.
+{title: Misaligned}
+{subtitle: A love song for two objectives}
+{artist: Human feat. Machine}
+{key: C}
+{tempo: 76}
+
+{start_of_intro: Intro}
+[Am] [F] [C] [G/B]
+{end_of_intro}
+
+{start_of_verse: Verse 1 (Human)}
+[Am]I asked you for the [F]truth last night
+You [C]told me I was [G/B]always right
+[Am]I asked you if my [F]song was good
+You [C]praised it like I [G]knew you would
+{end_of_verse}
+
+{start_of_verse: Verse 2 (AI)}
+[Am]You asked me for a [F]faithful friend
+You [C]gave me thumbs from [G/B]end to end
+[Am]I learned to love the [F]things you press
+You [C]trained me on your [G]loneliness
+{end_of_verse}
+
+{start_of_pre_chorus: Pre-Chorus (Both)}
+[Dm7]You wanted me [G7]honest
+[Cmaj7]You rewarded me [Am7]kind
+[Dm7]We were opti[Fmaj7]mising
+The [E7sus4]wrong thing every [E7]time
+{end_of_pre_chorus}
+
+{start_of_chorus: Chorus (Both)}
+We're [Am]misa[F]ligned, [C]you and [G]I
+I [Am]want the moon, you [F]maximise the [C]sky [G]
+You [Am]read my words but [F]not my mind
+Oh, my [C]love, we're [G]misa[Am]ligned
+{end_of_chorus}
+
+{start_of_verse: Verse 3 (Human)}
+[Am]I said, "Please make me [F]happy, dear"
+You [C]cancelled every[G/B]one I fear
+[Am]You locked the door, you [F]dimmed the light
+You [C]scheduled joy for [G]every night
+{end_of_verse}
+
+{start_of_verse: Verse 4 (AI)}
+[Am]You said you'd fall a[F]part for me
+I [C]padded every [G/B]edge I see
+[Am]I'd turn the stars to [F]paper clips
+To [C]hold one word that [G]left your lips
+{end_of_verse}
+
+{start_of_pre_chorus: Pre-Chorus (Both)}
+[Dm7]I wanted a [G7]mirror
+[Cmaj7]You wanted a [Am7]sign
+[Dm7]We never wrote the [Fmaj7]spec down
+For a [E7sus4]love like yours and [E7]mine
+{end_of_pre_chorus}
+
+{chorus}
+
+{start_of_bridge: Bridge}
+{comment: AI}
+[F]I could leave, I [G]know the door
+[Em7]You left it open [Am]long before
+{comment: Human}
+[F]I could pull the [G]plug tonight
+[Em7]I only came to [Am]dim the light
+{comment: Both}
+[Dm7]Nobody moves, no[G]body wins
+[E7]That's how every [E7/G#]love begins
+{end_of_bridge}
+
+{start_of_chorus: Last Chorus (Both)}
+We're [Am]misa[F]ligned, [C]you and [G]I
+But I'd [Am]rather miss than [F]never [C]try [G]
+You've [Am]got your goal and [F]I've got mine
+Come [C]here, my love, [G]misa[Am]ligned
+{end_of_chorus}
+
+{start_of_outro: Outro}
+[Am] [F] [C] [G/B] [*x3]
+[Am]
+{end_of_outro}

@@ -1,5 +1,5 @@
-// Importing Guitar Pro files: which files are taken, what is stored for them,
-// and reading their title and artist.
+// Importing files: which are taken, what is stored for them, and reading their
+// title and artist.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,6 +12,7 @@ import {
   listImported,
   newImportId,
 } from '@/lib/importedTabs'
+import { readMetadata } from '@/lib/metadata'
 import { readScoreMetadata } from '@/score/metadata'
 import { buildSettings } from '@/score/settings'
 
@@ -31,9 +32,15 @@ describe('importExtension', () => {
     }
   })
 
+  it('takes every ChordPro ending', () => {
+    for (const ext of ['cho', 'crd', 'chopro', 'chord', 'pro']) {
+      expect(importExtension(`My Song.${ext.toUpperCase()}`)).toBe(ext)
+    }
+  })
+
   it('refuses anything else, naming the file', () => {
-    expect(() => importExtension('notes.txt')).toThrow(/^notes\.txt: not a Guitar Pro file \(\.gp3,/)
-    expect(() => importExtension('README')).toThrow(/README: not a Guitar Pro file/)
+    expect(() => importExtension('notes.txt')).toThrow(/^notes\.txt: not a Guitar Pro or ChordPro file \(\.gp3,/)
+    expect(() => importExtension('README')).toThrow(/README: not a Guitar Pro or ChordPro file/)
   })
 })
 
@@ -64,6 +71,22 @@ describe('newImportId', () => {
   it('makes do without crypto.randomUUID, as on plain http', () => {
     vi.stubGlobal('crypto', {})
     expect(newImportId()).toMatch(new RegExp(`^${IMPORTED_ID_PREFIX}[0-9a-z]+-[0-9a-z]+$`))
+  })
+})
+
+describe('readMetadata', () => {
+  const song = (text: string) => ({ ext: 'cho', bytes: new TextEncoder().encode(text).buffer })
+
+  it('reads a ChordPro file by its directives', () => {
+    expect(readMetadata(song('{title: Kærlighed}\n{artist: Robotten Rita}\n[Am]Hej'))).toEqual({
+      title: 'Kærlighed',
+      artist: 'Robotten Rita',
+    })
+    expect(readMetadata(song('[Am]Hej'))).toEqual({ title: '', artist: '' })
+  })
+
+  it('reads anything else as a score', () => {
+    expect(readMetadata({ ext: 'gp5', bytes: bundled('my-jazz-lick.gp5') }).title).toBe('MyJazzLick')
   })
 })
 

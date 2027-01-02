@@ -7,9 +7,9 @@ const COPIED_FEEDBACK_MS = 1500
 /**
  * Copies a link to a bar of the open piece, and puts it in the address bar
  * too. `link` is null when the piece cannot be linked; `bar` says which
- * (1-based) bar to link to when the copy happens.
+ * (1-based) bar to link to when the copy happens, or null for the piece as a whole.
  */
-export function useCopyLink(link: PieceRef | null, bar: () => number) {
+export function useCopyLink(link: PieceRef | null, bar: () => number | null) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {

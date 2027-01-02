@@ -6,7 +6,7 @@
 const DB_NAME = 'tab-viewer'
 const DB_VERSION = 2
 
-/** Guitar Pro files the user imported, keyed by id. */
+/** Single pieces the user imported, keyed by id. */
 export const IMPORTED_STORE = 'imported'
 /** .sbk songbooks the user opened from disk, keyed by id. */
 export const SONGBOOK_STORE = 'songbooks'

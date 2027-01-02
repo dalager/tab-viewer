@@ -7,6 +7,9 @@ Made for reading tabs in the cleanest way possible in a browser with no distract
 and for practising them: mute a track to play it yourself, slow it down, and loop
 the whole piece or just the bars you select.
 
+It also shows [songs with chords](#songs-with-chords): lyrics with the chords above
+them, from [ChordPro](https://www.chordpro.org) files. A songbook can hold both.
+
 Tabs can be imported as files, and organized in *songbooks*, exported as `.sbk` files (just zip files with json and tab files in it).
 
 Try it at <https://tabviewer.dalagerlabs.com>, or deploy your own copy (see
@@ -37,7 +40,7 @@ Then open http://localhost:5173/. Node.js 20 or newer is required.
 ## Songbooks
 
 The app ships without any pieces compiled in. A songbook is a JSON file at any
-URL that lists Guitar Pro files:
+URL that lists Guitar Pro and [ChordPro](#songs-with-chords) files:
 
 ```json
 {
@@ -90,6 +93,44 @@ cd my-book && zip -r ../my-book.sbk songbook.json tabs
 ```
 
 A `.sbk` may unpack to at most 5000 files and 200 MB.
+
+### Songs with chords
+
+A song you strum and sing is a [ChordPro](https://www.chordpro.org) file: plain
+text, with each chord in square brackets in front of the syllable it falls on.
+
+```
+{title: Handshake Protocol}
+{artist: The Gradient Descenders}
+{key: G}
+{capo: 2}
+
+{start_of_chorus: Chorus}
+[G]Shake my hand, [D]shake my hand
+[Em]Syn and ack, you under[C]stand
+{end_of_chorus}
+```
+
+List it in a songbook like any other piece (`{ "url": "songs/handshake.cho" }`),
+or [import](#importing-your-own-tabs) it. Files ending in `.cho`, `.crd`,
+`.chopro`, `.chord` and `.pro` are read as ChordPro. More examples are in
+[`tests/songs/`](tests/songs).
+
+The app reads the part of the format needed to play from:
+
+- `title`, `subtitle`, `artist`, `key`, `capo` and `tempo`, shown at the top.
+- Sections of any name, `{start_of_verse: Verse 1}` to `{end_of_verse}`, and
+  the short forms such as `{soc}`. `{chorus}` writes the last chorus out again.
+- Notes among the chords, `[*x2]`, and comments, `{comment: softly}`.
+- Tablature and chord grids (`start_of_tab`, `start_of_grid`), shown as typed.
+
+Any other directive is skipped, including `{transpose}` and `{define}`. Text is
+shown as written: `<b>` is not formatting. There is no score to play, so the
+playback, track and layout controls are hidden for these songs.
+
+A songbook holding both kinds is listed in two parts, *Songs* and then *Pieces*,
+each in the book's own order, and `n` / `p` step through them as listed. It
+still opens on the first entry in its `songbook.json`, of whichever kind.
 
 ### Exporting a songbook
 
@@ -184,7 +225,8 @@ must state its version.
 
 *Starter pieces* lives in the repo as a single file,
 `songbooks/bach-for-guitar.sbk`: three Bach pieces and a short jazz lick as
-Guitar Pro files, and their `songbook.json`. The file keeps the name from when
+Guitar Pro files, four songs with chords (the ones in [`tests/songs/`](tests/songs),
+which `npm test` keeps in step), and their `songbook.json`. The file keeps the name from when
 it held only Bach, because links and favourites refer to the book by its URL.
 `npm run songbooks` publishes it, and `SUGGESTED_SONGBOOKS` in
 `src/lib/songbook.ts` offers it (and opens it on a first visit). Any `.sbk` dropped into `songbooks/` is published the same way.
@@ -196,7 +238,7 @@ edit it by hand:
 mkdir bach && cd bach && unzip ../songbooks/bach-for-guitar.sbk
 # edit songbook.json, add or replace files under tabs/
 rm ../songbooks/bach-for-guitar.sbk   # zip would otherwise keep removed files
-zip -r -X ../songbooks/bach-for-guitar.sbk songbook.json tabs
+zip -r -X ../songbooks/bach-for-guitar.sbk songbook.json tabs songs
 ```
 
 Keep each song's `id` when editing: it is the stem of links like `/p/air`,
@@ -265,12 +307,14 @@ looked up in whichever songbook is loaded. Adding `bar=<n>` opens the piece
 scrolled to that bar, with the playback cursor parked on it; bar numbers are
 the ones printed in the score.
 *Copy link* in the toolbar (or `c`) copies a link to the bar under the
-playback cursor, or else the first bar in view.
+playback cursor, or else the first bar in view. A song with chords has no bars,
+so its link is to the song.
 
 ### Importing your own tabs
 
 Press `i`, click *Import* in the toolbar, or drop `.gp3` / `.gp4` / `.gp5` /
-`.gpx` / `.gp` files anywhere in the window to add pieces that are not part of
+`.gpx` / `.gp` files, or [ChordPro](#songs-with-chords) files, anywhere in the
+window to add pieces that are not part of
 any songbook. They are stored in the browser's IndexedDB, so they
 survive reloads but never leave your machine, and are listed under *Imported*
 at the top of the sidebar with a button to remove them again. The title and
