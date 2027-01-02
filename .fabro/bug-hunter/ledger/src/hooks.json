@@ -7,26 +7,15 @@
    "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "useInstance.onRenderFinished",
-     "line": 69,
-     "promise": "Comment at lines 66-67: a render finishing for a superseded piece must not clear the loading state of the load now in flight.",
-     "input": "Piece A is rendering (api.load(A) done, renderedSeq=A). The user picks B. B's fetch finishes quickly, so markRendered(B) and api.load(B) run. Then A's renderFinished arrives from the worker.",
-     "actual": "renderedSeq and loadSeq are both B by then, so A's stale renderFinished clears isLoading while B is still rendering. The guard only covers the fetch window, not the render window. The file's own comment says nothing cancels an older render pipeline.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
-     "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
-    },
-    {
      "function": "useInstance.onScoreLoaded",
      "line": 62,
      "promise": "Comments at lines 66-67 and 73-76: events from a superseded piece must not affect the load now in flight",
      "input": "Load A and have api.load(A) in progress, then start load B and let its fetch fail (error set), then A's scoreLoaded fires",
      "actual": "onScoreLoaded is unguarded: setScore(A) and setError(null) run, so B's fetch error is cleared and the score state is the stale piece",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "rejected",
+     "reason": "I agree with the first checker. I checked the claim by reading the code and by running the real alphaTab. The load path in the app: - useLoadFile (useAlphaTab.ts:119-126) awaits fetchBytes. It then checks isCurrentLoad(token), calls markRendered(token), sets the encoding and calls api.load(bytes.buffer, [-1]). There is no await between the staleness check and api.load. - A stale piece whose fetch resolves late hits `if (!isCurrentLoad(token)) return` and never reaches api.load. So it never produ",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     }
    ]
   },
@@ -177,10 +166,10 @@
      "promise": "listedWith comment: a piece whose put landed before the listing transaction was created is already in state, so it is not listed twice",
      "input": "Drop 2+ files during startup: file 1 is put before the listing transaction is created, the listing resolves before importFiles reaches its single setImported at the end of the batch",
      "actual": "importFiles only adds entries to state after the whole batch is stored, so file 1 is not in state when the listing resolves. It is listed via toEntry, then appended again by importFiles with a second blob URL: duplicate id and React key, and duplicate palette rows.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, visible harm): If a user drops or picks several .cho files in the first few milliseconds after load, the startup listing can snapshot the store after the first file's put has committed. `listedWith` then adds that piece, and `importFiles` adds it again when the whole batch finishes (`setImported(prev => [...prev, ...added])`). That gives a duplicate id and palette row, and a leaked blob URL. Nothing blocks importing before `ready`, but the listing must be c",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     }
    ]
   },
@@ -237,10 +226,10 @@
      "promise": "A song with chords has its own loader (useChordSheet) and is meant to need no score, so it should load whether or not alphaTab is available.",
      "input": "Open a .cho song when the alphaTab instance cannot be created (the AlphaTabApi constructor throws, so api stays null).",
      "actual": "reader.ready is the score's flag (api !== null). App.useShowPiece returns early when it is false, so the chord sheet's loadFile is never called and the song view stays blank with no error.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "rejected",
+     "reason": "I agree with the first checker. The mechanism in the claim is accurate: in src/hooks/useReader.ts:60 `reader` spreads `score` first, and neither NO_SCORE nor chordSheet has `ready`, so `reader.ready` is the score's `api !== null`. `useShowPiece` in src/App.tsx:53-65 returns early while that is false, so chord loading is gated on alphaTab. The claimed input still cannot produce the claimed symptom. `useInstance` (src/hooks/useAlphaTab.ts) calls `new alphaTab.AlphaTabApi(...)` inside a `useEffect`",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     }
    ]
   },

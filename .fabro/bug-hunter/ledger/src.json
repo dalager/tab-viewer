@@ -5,19 +5,7 @@
    "hash": "b131d27a20bd64d956115c3eec7b342b17aabf22",
    "reviews": 1,
    "commit": "b527592741403bd36f461375b2aa206047487035",
-   "claims": [
-    {
-     "function": "useBarInView",
-     "line": 81,
-     "promise": "Comment at lines 72-78: the link goes to the start only while the open piece is loading or failed to load; otherwise to the bar under the cursor or the first bar in view.",
-     "input": "Open a score that loads fine, but alphaTab reports a playback-asset failure (FileLoadError, e.g. soundfont 404 or offline). useInstance's onError calls setError('Could not load a playback file: ...'), and that error stays until the next loadFile.",
-     "actual": "reader.error !== null, so scoreIsOpenPiece is false and Copy link (c) always links to bar 1, although the open piece is rendered and the reader may be on another bar.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
-     "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
-    }
-   ]
+   "claims": []
   },
   "src/index.css": {
    "hash": "4b2bf4b93293e355a7627d0844b69647bb477923",

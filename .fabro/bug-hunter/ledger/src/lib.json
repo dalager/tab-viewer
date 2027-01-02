@@ -118,10 +118,10 @@
      "promise": "The doc comment says it returns the file's extension, lower case, and throws unless the app can open the file. A name with no dot has no extension. songbook.ts fileExt guards this case, because afterLast returns the whole text when the separator is absent.",
      "input": "A file named 'gp', 'cho' or 'pro', with no dot and no extension.",
      "actual": "afterLast returns the whole name, so the file is accepted with ext 'gp', 'cho' or 'pro' instead of being refused. It is then stored and listed as a Guitar Pro or ChordPro piece.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): Only a file whose whole name is exactly an extension string ('gp', 'gp5', 'cho', 'pro') with no dot gets through, because afterLast returns the whole name when there is no dot. The app's file picker filters by '.ext' and real files are named 'song.gp5', so someone would have to drop a file literally named 'pro'. A ChordPro file named that way would import with the title 'pro', and a non-chord-sheet file would fail later with a 'could not b",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     },
     {
      "function": "importExtension (via useImportedTabs.toRecord)",
@@ -129,10 +129,10 @@
      "promise": "The file's extension, lower case; throws unless the app can open it (comment on importExtension)",
      "input": "a file named \"gp5\" or \"cho\" with no dot",
      "actual": "afterLast returns the whole name when there is no dot, so the name is taken as the extension and accepted. The stored piece gets ext \"cho\" and title \"cho\".",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): Only a file whose whole name is exactly an extension string ('gp', 'gp5', 'cho', 'pro') with no dot gets through, because afterLast returns the whole name when there is no dot. The app's file picker filters by '.ext' and real files are named 'song.gp5', so someone would have to drop a file literally named 'pro'. A ChordPro file named that way would import with the title 'pro', and a non-chord-sheet file would fail later with a 'could not b",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     },
     {
      "function": "importedRecord",
@@ -140,10 +140,10 @@
      "promise": "The doc comment says a file without a title is named after itself, so the fallback title should be a usable name.",
      "input": "A dotfile-style name such as '.cho' or '.gp5', with a blank title in the metadata. The extension regex strips the entire name.",
      "actual": "The title becomes the empty string, so the piece is listed with a blank title.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, visible harm): A user imports a file named exactly '.cho' or '.gp5' whose metadata has no title. importedRecord strips the extension with /\\.[^.]+$/, which matches the whole name, so the piece is saved and listed with a blank title. Real tab files are almost never named like this, and the piece still opens.",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     },
     {
      "function": "importExtension",
@@ -151,10 +151,10 @@
      "promise": "The file's extension, lower case; throws unless the app can open it. importAll in useFileImport sends every non-.sbk file through it.",
      "input": "A dropped file named exactly 'pro' or 'gp5', with no dot",
      "actual": "afterLast returns the whole text when there is no '.', so the bare file name is taken as the extension and accepted.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): Only a file whose whole name is exactly an extension string ('gp', 'gp5', 'cho', 'pro') with no dot gets through, because afterLast returns the whole name when there is no dot. The app's file picker filters by '.ext' and real files are named 'song.gp5', so someone would have to drop a file literally named 'pro'. A ChordPro file named that way would import with the title 'pro', and a non-chord-sheet file would fail later with a 'could not b",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     }
    ]
   },
