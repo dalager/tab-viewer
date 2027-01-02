@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EmptyLibrary } from '@/components/EmptyLibrary'
 import { ExportDialog } from '@/components/ExportDialog'
 import { FileDropOverlay } from '@/components/FileDropOverlay'
@@ -62,7 +62,9 @@ function useShowPiece(
     // layout scrollLeft is always 0 and this changes nothing there.
     viewportRef.current?.scrollTo({ top: 0, left: 0 })
   }, [piece, ready, loadFile, viewportRef])
-  useEffect(show, [show])
+  // Before the browser handles another key: until the load has started, the
+  // piece before this one still passes for the open one (see barInView).
+  useLayoutEffect(show, [show])
   return show
 }
 
