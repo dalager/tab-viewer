@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "files": {
+  "src/chords/chordpro.ts": {
+   "hash": "9563b21f826bc2a3e975e20f1c9964f3f01f5245",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": [
+    {
+     "function": "parseDirective",
+     "line": 104,
+     "promise": "A line that is a directive as a whole: {name}, {name: value} or {name value} (comment on line 102)",
+     "input": "{Hold} the [C]note {x2}",
+     "actual": "The lyric line starts with { and ends with }, so it is parsed as directive 'hold' with value '} the [C]note {x2'. It is skipped as an unknown directive and the lyric line is lost.",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, visible harm): A user who imports a ChordPro song containing a lyric line that starts with `{word}` and ends with `}`, such as `{Hold} the [C]note {x2}`, loses that line. `parseDirective` at src/chords/chordpro.ts:104 uses a greedy `(.*)` and accepts braces inside the value, so it reads the whole line as one unknown directive. No handler exists for that directive, so the line is silently dropped. This needs a lyric line that opens with a brace and also ends",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "readLine",
+     "line": 240,
+     "promise": "Verbatim sections are 'shown as typed, where every column counts' (line 34 of chordpro.ts).",
+     "input": "{sot} # fret e|--3--| {eot}",
+     "actual": "The line '# fret' inside the tab is dropped as a remark. The '#' check runs before the section kind is considered, so verbatim content starting with '#' is lost.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "toChord",
+     "line": 112,
+     "promise": "A remark in a chord's place is written [*x2] and gives isNote true (Chord.isNote comment, line 17).",
+     "input": "a[ *x2]b (whitespace before the asterisk)",
+     "actual": "The chord becomes {name:'*x2', isNote:false}. startsWith('*') is tested before the text is trimmed, so the note is shown as a chord named '*x2'.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "parseDirective",
+     "line": 104,
+     "promise": "{name: value} yields the value text, and {name value} is also allowed (comment on line 102).",
+     "input": "{c::)} or {c: :)}",
+     "actual": "The regex part [\\s:]* strips every colon and space after the name, so a value that starts with ':' loses it. The comment comes out as ')' instead of ':)'.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    }
+   ]
+  },
+  "src/chords/files.ts": {
+   "hash": "cb5266cc1122ea56d620bab8de06bf4356155bfd",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": [
+    {
+     "function": "readChordSheet",
+     "line": 30,
+     "promise": "The doc comment says it refuses the web page many hosts send, as a success, in place of a missing file.",
+     "input": "A page that starts with an XML prolog before the html tag, for example '<?xml version=\"1.0\"?><html><body>404</body></html>'.",
+     "actual": "The regex allows only whitespace before '<!doctype html' or '<html', so this page is accepted and parsed as a song whose lyrics are the markup.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    }
+   ]
+  }
+ }
+}

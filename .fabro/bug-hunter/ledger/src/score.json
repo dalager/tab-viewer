@@ -26,9 +26,9 @@
    "claims": []
   },
   "src/score/paging.ts": {
-   "hash": "e3016f11c9af26f7a2bba6c90d8890d285042194",
+   "hash": "5b59e4c9325e6103979ad080dc353a1c197df861",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/score/programs.ts": {
@@ -56,9 +56,9 @@
    ]
   },
   "src/score/settings.ts": {
-   "hash": "24f8f6d4ec4ee0cff20fb2db8a79d1c7a36d227c",
+   "hash": "8faa96acca8a5bf95d163dd65a6afdc0085c5ef5",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/score/tracks.ts": {

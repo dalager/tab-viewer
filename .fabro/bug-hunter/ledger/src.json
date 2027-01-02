@@ -2,20 +2,20 @@
  "version": 1,
  "files": {
   "src/App.tsx": {
-   "hash": "861f70d8dac2480db615495fcc567049ccd11745",
+   "hash": "b131d27a20bd64d956115c3eec7b342b17aabf22",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "App",
-     "line": 269,
-     "promise": "ScoreView's `error` prop renders as the current problem with the score area (a red banner); App wires it as `score.error ?? imports.error`, and useImportedTabs documents its error only as 'last failure message, cleared by the next successful import'.",
-     "input": "A user imports one bad file (or starts in a browser where IndexedDB is unavailable, setting imports.error at startup), then opens a songbook piece and plays music successfully without ever importing again.",
-     "actual": "imports.error is only cleared by a later importFiles/removeImported attempt, so the stale red failure banner stays over a perfectly healthy score indefinitely (e.g. 'IndexedDB is not available in this browser' while everything else works); conversely, when both errors are set the `??` hides the import failure entirely.",
-     "verdict": "rejected",
-     "reason": "Independent re-adjudication plus empirical probes the first checker did not run. Read App.tsx, ScoreView.tsx, useImportedTabs.ts, useAlphaTab.ts, useFileImport.ts, db.ts, importedTabs.ts, metadata.ts; traced git history (git log -S; e7ebd85^ showed identical wiring); checked README/AGENTS/e2e/unit tests for any promise of banner currency (none — AGENTS.md instead enshrines the importFiles([]) clear-path behaviour). Wrote src/hunt.test.tsx driving the REAL useImportedTabs hook and REAL ScoreView ",
+     "function": "useBarInView",
+     "line": 81,
+     "promise": "Comment at lines 72-78: the link goes to the start only while the open piece is loading or failed to load; otherwise to the bar under the cursor or the first bar in view.",
+     "input": "Open a score that loads fine, but alphaTab reports a playback-asset failure (FileLoadError, e.g. soundfont 404 or offline). useInstance's onError calls setError('Could not load a playback file: ...'), and that error stays until the next loadFile.",
+     "actual": "reader.error !== null, so scoreIsOpenPiece is false and Copy link (c) always links to bar 1, although the open piece is rendered and the reader may be on another bar.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
   },
@@ -32,15 +32,15 @@
    "claims": []
   },
   "src/shortcuts.ts": {
-   "hash": "29916e6c014f73fd5b96733aa1d66f73600f7814",
+   "hash": "fdccfc3a85ba727a214c7adb67c5ab9a186d5363",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/types.ts": {
-   "hash": "32dafb8b29ba4111ec8bda80cdfb3186de25f527",
+   "hash": "55d23e74b24a684187a96efbed9bda655984225f",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   }
  }

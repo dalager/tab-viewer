@@ -2,9 +2,38 @@
  "version": 1,
  "files": {
   "src/hooks/useAlphaTab.ts": {
-   "hash": "55bf3b2f7733ae0ad2fa2c239ea08cea69f98e89",
+   "hash": "dd09f11b6ce92872f95dc72a7f4d8fd9c54b5de4",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": [
+    {
+     "function": "useInstance.onRenderFinished",
+     "line": 69,
+     "promise": "Comment at lines 66-67: a render finishing for a superseded piece must not clear the loading state of the load now in flight.",
+     "input": "Piece A is rendering (api.load(A) done, renderedSeq=A). The user picks B. B's fetch finishes quickly, so markRendered(B) and api.load(B) run. Then A's renderFinished arrives from the worker.",
+     "actual": "renderedSeq and loadSeq are both B by then, so A's stale renderFinished clears isLoading while B is still rendering. The guard only covers the fetch window, not the render window. The file's own comment says nothing cancels an older render pipeline.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "useInstance.onScoreLoaded",
+     "line": 62,
+     "promise": "Comments at lines 66-67 and 73-76: events from a superseded piece must not affect the load now in flight",
+     "input": "Load A and have api.load(A) in progress, then start load B and let its fetch fail (error set), then A's scoreLoaded fires",
+     "actual": "onScoreLoaded is unguarded: setScore(A) and setError(null) run, so B's fetch error is cleared and the score state is the stale piece",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    }
+   ]
+  },
+  "src/hooks/useChordSheet.ts": {
+   "hash": "b71ea1b8dc6903a600482f009c082334bf20a133",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/hooks/useCollectionListings.ts": {
@@ -66,33 +95,10 @@
    ]
   },
   "src/hooks/useCopyLink.ts": {
-   "hash": "ee28ad0d90032b3e697aeb7b4f6d4ef22ff8a438",
+   "hash": "5c901bd78e71fcc36e4f2605f88e154059066342",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
-   "claims": [
-    {
-     "function": "copied feedback effect",
-     "line": 17,
-     "promise": "`COPIED_FEEDBACK_MS = 1500` reads as how long the 'Link copied' feedback lasts after a copy.",
-     "input": "Copy a link, then copy again within 1.5 s (e.g. two bars in a row).",
-     "actual": "`setCopied(true)` while `copied` is already true bails out, so the `[copied]` effect does not restart: the timer keeps running from the FIRST copy and the second copy's check mark disappears after only ~500 ms of the promised 1500 ms.",
-     "verdict": "held back",
-     "reason": "held back as minor (plausible trigger, negligible harm): A reader presses 'c' (or clicks the toolbar's Copy link) to share a bar, then moves on and copies again within the first 1500 ms; since setCopied(true) is a no-op when copied is already true, the [copied] effect at src/hooks/useCopyLink.ts:15-19 never re-runs and the first copy's timer keeps running, so the second copy's \"Link copied\" check mark fades about a third of the way through instead of lasting the full COPIED_FEEDBACK_MS. The clip",
-     "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
-    },
-    {
-     "function": "copy",
-     "line": 26,
-     "promise": "permalink.ts documents `bar` as '1-based, matching the bar numbers printed in the score'; useCopyLink writes master-bar indexes (cursor.bar = beat.voice.bar.masterBar.index; topVisibleBar iterates system.bars = master bars).",
-     "input": "Copy a link on a multi-track score whose tracks disagree on bar numbering (different time signatures or lengths mid-piece, or a pickup/anacrusis bar).",
-     "actual": "The link carries a master-bar index, which need not equal the printed bar number on any staff, so the recipient seeks somewhere other than the number shown on screen.",
-     "verdict": "rejected",
-     "reason": "I traced every input path myself rather than relying on the first checker. (1) Reading: located both print sites in the installed @coderline/alphatab 1.8.4 dist and confirmed the glyph value is painted unmodified; confirmed index assignment is positional in Score.addMasterBar and Staff.addBar; confirmed consolidate equalizes staff bar counts to masterBars.length; confirmed the app customizes no notation settings (src/score/settings.ts touches only core/importer/display/player). (2) Executing src",
-     "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
-    }
-   ]
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
   },
   "src/hooks/useFavorites.ts": {
    "hash": "c300aba62b1ccc67020645994687726c5776720a",
@@ -119,33 +125,10 @@
    ]
   },
   "src/hooks/useFileImport.ts": {
-   "hash": "ca4f32761f47aeefdecc346c85ca00f9ac650488",
+   "hash": "d5a5ce9ddd67db938421e90a72e6ca8c03efe826",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
-   "claims": [
-    {
-     "function": "importAll",
-     "line": 44,
-     "promise": "Hook comment: 'Importing selects the last file added, so it shows up straight away.' The '.sbk among them is opened as the songbook instead' sentence describes what happens to the .sbk itself, not a waiver of that promise for the Guitar Pro files dropped alongside it.",
-     "input": "Drop or pick a mixed set, e.g. [solo.gp5, my.sbk], where my.sbk stores and opens successfully.",
-     "actual": "solo.gp5 is imported (importFiles ran and returned ids) but select() is never called, because the guard is `if (!opened && last)` — any successful .sbk suppresses the selection. The reader lands on the new book's first piece and the freshly imported file only appears in the sidebar, contradicting 'shows up straight away'.",
-     "verdict": "rejected",
-     "reason": "Rejected: the mechanics the claim describes are real, but they are intended, specified behavior, not a defect. Three artifacts agree: the hook comment itself ('A .sbk among them is opened as the songbook instead (the last one wins)' — 'instead' plus the parenthetical explicitly resolve the tab-selection promise against a book taking the drop), the implementation, and the repo's e2e suite, which drops exactly [extra.gp5, book.sbk] and asserts the tab is imported, the URL becomes /book=local:, and",
-     "tries": 0,
-     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
-    },
-    {
-     "function": "importAll",
-     "line": 44,
-     "promise": "Hook doc: files brought in from disk are imported or '.sbk is opened as the songbook'; openBook 'resolves true if it opened' — the false branch should still leave the reader with some outcome.",
-     "input": "Drag-and-drop (or pick) a single corrupt/unreadable .sbk with nothing else, SongbookDialog closed.",
-     "actual": "importAll records opened=false, selects nothing (there is no last imported id), and reports nothing: the failure text sits in songbooks.error, which only SongbookDialog renders (App's ScoreView shows score.error ?? imports.error), so the drop fails in total silence.",
-     "verdict": "rejected",
-     "reason": "Built /tmp/hunt/reprove-41/src/hunt.test.tsx: a self-contained jsdom harness (fake IndexedDB for src/lib/db.ts, fetch stub serving a valid manifest) driving the REAL useSongbooks + useFileImport wired as App.tsx:220-226, with the REAL EmptyLibrary and REAL SongbookPicker, plus a direct openBook check. It prints OK and exits 0 on the original code (one intermediate run correctly exited 2 because my own harness leaked a mounted tree between scenarios; fixed by unmounting and scoping assertions per",
-     "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
-    }
-   ]
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
   },
   "src/hooks/useFullscreen.ts": {
    "hash": "29f86f499e44c98c2856f97de99e6e84b928181a",
@@ -184,20 +167,20 @@
    ]
   },
   "src/hooks/useImportedTabs.ts": {
-   "hash": "259102c0b2ce58f73a0ba6092667f3a05dbd21bf",
+   "hash": "6048d26b88c479c86c338848349cb2c158cf6fa9",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "initial listing effect (sort)",
-     "line": 94,
-     "promise": "'Imported pieces, oldest first.'",
-     "input": "Two files imported within the same millisecond (identical `addedAt` from Date.now()).",
-     "actual": "The stable sort preserves getAll's primary-key order - lexicographic order of RANDOM uuid ids - so after a reload those pieces appear in arbitrary order, different from the insertion order the in-session state showed.",
-     "verdict": "held back",
-     "reason": "held back as minor (contrived trigger, visible harm): A user who imports several tabs in one batch gets records stamped with the same Date.now() millisecond (addedAt at src/lib/importedTabs.ts:62); since the 'imported' store is keyed by random uuid ids (src/lib/db.ts:29) and the mount effect's stable sort on addedAt alone (src/hooks/useImportedTabs.ts:94) preserves getAll()'s key order for ties, a reload lists those pieces in arbitrary uuid order instead of the insertion order shown in-session. ",
+     "function": "listedWith / importFiles",
+     "line": 93,
+     "promise": "listedWith comment: a piece whose put landed before the listing transaction was created is already in state, so it is not listed twice",
+     "input": "Drop 2+ files during startup: file 1 is put before the listing transaction is created, the listing resolves before importFiles reaches its single setImported at the end of the batch",
+     "actual": "importFiles only adds entries to state after the whole batch is stored, so file 1 is not in state when the listing resolves. It is listed via toEntry, then appended again by importFiles with a second blob URL: duplicate id and React key, and duplicate palette rows.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "341904155109b1c56c81086d18bdbca946766e3d"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
   },
@@ -214,10 +197,22 @@
    "claims": []
   },
   "src/hooks/usePieceSelection.ts": {
-   "hash": "c0e4d2e705295ee0ba922a526ea34c63f3cce363",
+   "hash": "eb81b422cfe67fe87a03d27af87a3d5f11b9495a",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
-   "claims": []
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": [
+    {
+     "function": "onBookLoaded / pieceAfterLoad / carriesOver",
+     "line": 79,
+     "promise": "The `carriesOver` comment says a target naming another hosted book does not carry, because the same slug there is a different piece (#94). A target with no book is meant only for matching by id before a book is known.",
+     "input": "Start on /p/foo (no ?book=) with hosted book A loaded. The address bar gains ?book=A, but the stored target stays {id:'foo', book:null}. Then open hosted book B, which also has a piece 'foo'.",
+     "actual": "`setTarget` is only called from `select`, so the target never takes the book the link resolved to. `carriesOver(null, B)` returns true and the reader jumps to B's unrelated 'foo' instead of B's first piece. The same happens for a legacy bare-id value from localStorage. Opening /p/foo?book=A and then B correctly opens B's first piece.",
+     "verdict": "rejected",
+     "reason": "I rejected the claim because the behaviour is deliberate and documented in several places, so it is a product trade-off rather than a defect. (1) The carriesOver doc comment (src/hooks/usePieceSelection.ts:70-77) says 'A target naming no book matches by id in whichever book has it'. It does not limit that to the time before a book is known; that limit is the claim's own wording. (2) The PieceTarget type in src/lib/pieces.ts says a target with no book, from a link without ?book= or a legacy store",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    }
+   ]
   },
   "src/hooks/usePlaybackControls.ts": {
    "hash": "a6e743c153f9a6608e879189ead52ece8d112b54",
@@ -231,23 +226,29 @@
    "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
    "claims": []
   },
-  "src/hooks/useScoreDisplay.ts": {
-   "hash": "dae5547bf4966b9f178a80dbf78ab9153a1bcbed",
+  "src/hooks/useReader.ts": {
+   "hash": "067635baf68971c8b9a2f9951a5f68069490d5c2",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "toggleFirstTrackOnly (useTrackSelection)",
-     "line": 104,
-     "promise": "'t' shortcut switches 'between every track and the first one only'; this codebase's own design (nudgeSpeed/toggleGuitarOnly read refs, explicitly 'immune to stale closures') requires repeated presses within one React batch to each apply.",
-     "input": "Hold 't' so OS keyboard auto-repeat fires two keydowns before React commits; useHotkeys refreshes latest.current only in a post-commit effect (useHotkeys.ts:62-64), so both invocations run the callback capturing the same selectedTracks snapshot.",
-     "actual": "Both calls compute firstOnlyToggled(tracks, sameStaleSelected) and return the identical next set, so the pair nets ONE toggle instead of two: holding 't' leaves the filter stuck on first-track-only (or stuck on all) rather than alternating per press - a fourth instance of the stale-closure family already proven for zoomBy/cycleLayout/toggleMetronome, in a function the first reading passed as clean.",
+     "function": "useReader",
+     "line": 60,
+     "promise": "A song with chords has its own loader (useChordSheet) and is meant to need no score, so it should load whether or not alphaTab is available.",
+     "input": "Open a .cho song when the alphaTab instance cannot be created (the AlphaTabApi constructor throws, so api stays null).",
+     "actual": "reader.ready is the score's flag (api !== null). App.useShowPiece returns early when it is false, so the chord sheet's loadFile is never called and the song view stays blank with no error.",
      "verdict": "waiting",
-     "reason": "the test did not hold up: not reproduced, exit code 1",
-     "tries": 2,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
+  },
+  "src/hooks/useScoreDisplay.ts": {
+   "hash": "037b33e7352366245481e813cde31a92102ccf1b",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
   },
   "src/hooks/useSidebar.ts": {
    "hash": "eb848c5f33fc203ddd40f39b301a58ae7b58466c",
