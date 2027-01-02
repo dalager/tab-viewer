@@ -49,9 +49,9 @@
    ]
   },
   "src/lib/db.ts": {
-   "hash": "4b962c4a223c45091b4bf3e6d90439a0c8cac6bb",
+   "hash": "707b82d98033cdcd915fc2239b7ffaf70751345d",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/lib/discover.ts": {
@@ -108,31 +108,53 @@
    ]
   },
   "src/lib/importedTabs.ts": {
-   "hash": "3c52e108f25c2a5b3af3c579c958126b4dd4150a",
+   "hash": "d8b11eb4834e520d0bf508d0394a6096d700900c",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
      "function": "importExtension",
-     "line": 44,
-     "promise": "\"The file's extension, lower case; throws unless alphaTab can open it\" - a filename without any dot has no extension and should throw, like 'README' does.",
-     "input": "Dropped or picked files named 'gp5', 'gp' or '.gp5' (whole name is an extension, or there is no dot at all).",
-     "actual": "afterLast returns the entire text when the separator is absent, so importExtension('gp5') accepts it and the stored record claims ext 'gp5' although the file has no extension; downstream byte validation bounds the harm but the stated contract is broken.",
-     "verdict": "held back",
-     "reason": "held back as minor (contrived trigger, negligible harm): A user would have to import a file named exactly 'gp5' (no dot at all) via drag-and-drop, which bypasses the accept filter; afterLast then returns the whole name as the 'extension' and it matches IMPORT_EXTENSIONS. But readScoreMetadata validates the bytes right after, so bogus content fails with a clean error and genuine content imports with an extension matching what the file actually is, so nobody notices any wrong behaviour.",
+     "line": 46,
+     "promise": "The doc comment says it returns the file's extension, lower case, and throws unless the app can open the file. A name with no dot has no extension. songbook.ts fileExt guards this case, because afterLast returns the whole text when the separator is absent.",
+     "input": "A file named 'gp', 'cho' or 'pro', with no dot and no extension.",
+     "actual": "afterLast returns the whole name, so the file is accepted with ext 'gp', 'cho' or 'pro' instead of being refused. It is then stored and listed as a Guitar Pro or ChordPro piece.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "importExtension (via useImportedTabs.toRecord)",
+     "line": 45,
+     "promise": "The file's extension, lower case; throws unless the app can open it (comment on importExtension)",
+     "input": "a file named \"gp5\" or \"cho\" with no dot",
+     "actual": "afterLast returns the whole name when there is no dot, so the name is taken as the extension and accepted. The stored piece gets ext \"cho\" and title \"cho\".",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     },
     {
      "function": "importedRecord",
-     "line": 59,
-     "promise": "\"A file without a title is named after itself\": the fallback strips the extension off file.name to derive a title.",
-     "input": "A file literally named '.gp5' (which importExtension accepts) with empty metadata title and artist.",
-     "actual": "replace(/\\.[^.]+$/, '') removes the entire name, so the record's title is the empty string - the sidebar gets a blank-titled piece row and search matches nothing meaningful.",
-     "verdict": "held back",
-     "reason": "held back as minor (contrived trigger, visible harm): A user who imports a Guitar Pro file saves it into IndexedDB and sees it in the sidebar; if the file is named exactly '.gp5' and carries no embedded title, 'meta.title || file.name.replace(/\\.[^.]+$/, '')' (src/lib/importedTabs.ts:59) strips the entire name, so the row renders with a blank title — breaking the documented promise at src/lib/importedTabs.ts:52 ('A file without a title is named after itself') since the sidebar shows tab.title ra",
+     "line": 60,
+     "promise": "The doc comment says a file without a title is named after itself, so the fallback title should be a usable name.",
+     "input": "A dotfile-style name such as '.cho' or '.gp5', with a blank title in the metadata. The extension regex strips the entire name.",
+     "actual": "The title becomes the empty string, so the piece is listed with a blank title.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "importExtension",
+     "line": 46,
+     "promise": "The file's extension, lower case; throws unless the app can open it. importAll in useFileImport sends every non-.sbk file through it.",
+     "input": "A dropped file named exactly 'pro' or 'gp5', with no dot",
+     "actual": "afterLast returns the whole text when there is no '.', so the bare file name is taken as the extension and accepted.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
   },
@@ -142,10 +164,16 @@
    "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
    "claims": []
   },
-  "src/lib/permalink.ts": {
-   "hash": "c5cb35de210a6f109f45a7b7ff2ebc0fa22f5e08",
+  "src/lib/metadata.ts": {
+   "hash": "9259aab3b497fc17bca0cc288c27dc5312df81c3",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
+  },
+  "src/lib/permalink.ts": {
+   "hash": "0cdb6dddcd05023cdc909fb8ace9d8c7e5e4c1f7",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/lib/pieces.ts": {
@@ -201,43 +229,49 @@
     }
    ]
   },
-  "src/lib/songbook.ts": {
-   "hash": "93ee2f1cfe7ae487b7728eae19df9f584bc29354",
+  "src/lib/sections.ts": {
+   "hash": "74ec7c496223f39f0bb58563268d36ab830f1b66",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
+  },
+  "src/lib/songbook.ts": {
+   "hash": "f17b29ee02e87d58c30fded3fce4ae7ae393ab92",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "openSbk (blob leak on partial failure)",
-     "line": 196,
-     "promise": "Songbook.release \"Frees what the book holds in memory (a .sbk's blob URLs). Call when it is dropped.\" — implying a failed load leaves nothing held, and a missing entry fails cleanly.",
-     "input": "A .sbk listing a song file absent from the zip (partial or hand-repacked book), positioned after at least one good song.",
-     "actual": "The loop creates blob URLs for the already-listed good songs, then throws at the missing one — before release is installed (line 200) and with no book object returned — so those blob URLs can never be revoked and leak for the lifetime of the page.",
+     "function": "openSbk",
+     "line": 248,
+     "promise": "Throws '<title>: <entry> is not in the songbook file' when a packed song's entry is missing (line 249).",
+     "input": "A .sbk whose manifest lists a song with url 'constructor' (or 'toString', '__proto__') and has no such zip entry.",
+     "actual": "`files` is a plain object, so files['constructor'] is Object.prototype's function, which is truthy. The song loads as a blob holding 'function Object() { [native code] }' instead of throwing.",
      "verdict": "held back",
-     "reason": "held back as minor (plausible trigger, negligible harm): Someone opens a .sbk whose songbook.json lists a song file the zip does not actually contain (a partially packed or hand-edited book), either from disk — storeLocalSongbook keeps the raw bytes unvalidated — or from a shared URL, and fetchSongbook/openSbk shows the right error but has already turned the earlier-listed songs into blob URLs (songbook.ts:197-198) that can never be revoked because release is only installed after the loop finish",
+     "reason": "held back as minor (contrived trigger, negligible harm): `openSbk` looks up packed songs with `files[name]` on a plain object (`src/lib/songbook.ts`). If a .sbk lists a song whose url is exactly `constructor`, `toString` or `__proto__`, and the zip has no such entry, the lookup finds an `Object.prototype` member. The book then loads without the 'not in the songbook file' error, and that song opens with garbage text. This needs a hand-made, already broken book that uses an extension-less prototyp",
      "tries": 0,
-     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     },
     {
-     "function": "openSbk (missing-file guard)",
-     "line": 195,
-     "promise": "`if (!data) throw ... is not in the songbook file` promises that every listed entry the zip does not hold is caught there.",
-     "input": "A crafted .sbk whose manifest references a root-level entry literally named \"__proto__\".",
-     "actual": "fflate cannot store \"__proto__\" as an own property, but files[\"__proto__\"] still reads Object.prototype through the prototype chain, which is truthy, so the guard passes and the code wraps a non-byte object in a Blob: the tab opens as garbage text (\"[object Object]\") with a confusing late playback error instead of the clean load-time error.",
-     "verdict": "held back",
-     "reason": "held back as minor (contrived trigger, visible harm): Someone opens or shares a .sbk whose manifest lists a song whose URL resolves to a bare Object.prototype key (\"__proto__\", \"toString\") that the zip does not contain; openSbk's guard `if (!data)` at src/lib/songbook.ts:196 reads `files[entry]` through the prototype chain of fflate's plain-object result (src/lib/sbk.ts:74), finds Object.prototype truthy, skips the promised \"not in the songbook file\" error, and hands the tab a Blob whose content",
+     "function": "openSbk",
+     "line": 250,
+     "promise": "release() frees the book's blob URLs, so a failed open should leave nothing held.",
+     "input": "A .sbk where song 1's entry exists and song 2's entry is missing.",
+     "actual": "The blob URL for song 1 is created and pushed to blobUrls. The throw at line 249 then drops the book before release is assigned, so that blob URL is never revoked.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     },
     {
-     "function": "openSbk (missing-file guard)",
-     "line": 196,
-     "promise": "Every bad piece surfaces a named error at load time, like the neighbouring guards; exportSongbook's readAll promises \"every piece's bytes\", implying bytes are actually checked.",
-     "input": "A .sbk containing a zero-byte entry (e.g. tabs/ghost.gp5 of size 0), or an .sbk produced by exportSongbook after a host answered 200 with an empty body.",
-     "actual": "`if (!data)` is false because an existing empty Uint8Array is truthy, so the guard passes: the piece becomes an empty Blob, the book loads \"successfully\", and playback fails much later with an opaque error instead of a named load-time failure; the same silent acceptance happens when exporting a piece whose fetch returned an empty 200 body.",
-     "verdict": "held back",
-     "reason": "held back as minor (contrived trigger, negligible harm): A reader opens a .sbk containing a zero-byte song file (a corrupted or hand-packed book, or one the app's own export built from a host that answered 200 with an empty body, since fetchBytes at src/lib/utils.ts:19-23 checks response.ok but never length) and expects the existing guard to refuse the broken piece by name, but fflate hands back an empty-and-thTruthy Uint8Array for a present entry, so `if (!data)` at src/lib/songbook.ts:196 only",
+     "function": "shortBookUrl",
+     "line": 58,
+     "promise": "Shortest form of a book URL for links (used by piecePath in permalink.ts); parseLocation resolves it back with absoluteBookUrl, so the link should name the same book.",
+     "input": "A same-origin book URL whose path starts with a double slash, e.g. https://site//books/x.json",
+     "actual": "shortBookUrl returns the pathname '//books/x.json'. The link is ?book=//books/x.json, and absoluteBookUrl resolves it as a protocol-relative URL to https://books/x.json, which is the wrong host.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
   },

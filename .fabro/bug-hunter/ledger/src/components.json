@@ -19,6 +19,12 @@
     }
    ]
   },
+  "src/components/ChordSheetView.tsx": {
+   "hash": "c1982c597d409ae375285299174798d3607a9117",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
+  },
   "src/components/Collections.tsx": {
    "hash": "d39f0aaa47789815cbc4209698e0bf2315c2ae50",
    "reviews": 1,
@@ -49,9 +55,9 @@
    ]
   },
   "src/components/EmptyLibrary.tsx": {
-   "hash": "7cb3c123ba26a9ed4b7baa65ae838043c2e28169",
+   "hash": "8a95e90b668676a33cc7c9f36e5545816f60bec4",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/components/ExportDialog.tsx": {
@@ -61,9 +67,9 @@
    "claims": []
   },
   "src/components/FileDropOverlay.tsx": {
-   "hash": "780c555be7d70fe8466897cd6d9b2509034679df",
+   "hash": "5e609ce4758dbe3aab8c9a3148f26fe91cc2d60e",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/components/FilePickerInput.tsx": {
@@ -73,9 +79,9 @@
    "claims": []
   },
   "src/components/ScoreView.tsx": {
-   "hash": "97de300c7c666488c3547a5c4a115e34b80ff8f1",
+   "hash": "de2d44170360fd9f3bff4c5ab4870bd4681d9ca2",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/components/SectionLabel.tsx": {
@@ -109,20 +115,42 @@
    "claims": []
   },
   "src/components/SongbookDialog.tsx": {
-   "hash": "112a8f2f6b2fb8f461e454901899e1145d5c437c",
+   "hash": "301334a665cff3fd78b05e06fd3d0e554636b127",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "UrlForm.submit",
-     "line": 111,
-     "promise": "UrlFormProps.onOpen doc: 'Resolves true once the book loaded, so the field can be cleared' - the intent is to clear the URL that was submitted. The Input deliberately stays editable while a load runs (only the Button is disabled), so continued typing is anticipated.",
-     "input": "Submit URL A (fetch still pending), keep typing URL B into the same field while A loads, then A's load succeeds.",
-     "actual": "setUrl('') clears whatever the field currently holds, silently wiping the half-typed URL B; nothing checks that the field still contains the submitted target, so the user must retype their in-progress input.",
+     "function": "LoadedBook",
+     "line": 53,
+     "promise": "The comment at line 51 says a failure is kept with the url of the book it was started for, so another book is not blamed.",
+     "input": "Downloading book A fails. The user then loads book B, so the same mounted LoadedBook now shows B, and then loads A again.",
+     "actual": "A's old 'Could not download' message reappears on A. downloadError is never cleared when the book changes and is only compared by url.",
      "verdict": "waiting",
      "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "LoadedBook",
+     "line": 50,
+     "promise": "The 'downloading' state should mean the book on show is being packed.",
+     "input": "Click Download on book A, then load book B while A is still packing. Loading is not blocked during a download.",
+     "actual": "B's Download button shows 'Packing…' and stays disabled until A's pack finishes, because the state is not tied to a book.",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
+    },
+    {
+     "function": "UrlForm",
+     "line": 115,
+     "promise": "onOpen resolves true once the book loaded, so the field can be cleared (comment at line 105)",
+     "input": "Type URL A, press Load, and while it loads edit the field to URL B; then A's load succeeds",
+     "actual": "setUrl('') runs after the await and wipes the newer text B, not the submitted A",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
+     "tries": 0,
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
   },
@@ -133,28 +161,28 @@
    "claims": []
   },
   "src/components/TabCommandPalette.tsx": {
-   "hash": "a4d82152507716e2b20247aba10f5343ae9eb999",
+   "hash": "8509280bfd9a819ad1d815f0fda2f99427e74ad6",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
-   "claims": []
-  },
-  "src/components/TabSidebar.tsx": {
-   "hash": "9f7f72adc0edf06a158e88331c031d54eebd5e64",
-   "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": [
     {
-     "function": "TabSidebar (selectedIndex/needed derivation)",
-     "line": 85,
-     "promise": "Comment at lines 82-84: 'Jumping to a piece past the current page (n/p, or the palette) must not hide it from the list, so extend far enough to include it.'",
-     "input": "Type a filter in the sidebar (e.g. 'sonata') so the list narrows, then press n (next piece) or pick a piece from the Ctrl+K palette.",
-     "actual": "goToPiece/the palette navigate allTabs (unfiltered: App wires usePieceSelection with tabs=allTabs and the palette with allTabs), so the new selection frequently does not match the filter; filtered.findIndex(selectedKey) is -1, needed stays 0, and the newly selected piece is invisible and unhighlighted in the sidebar. The extension mechanism cannot include a piece absent from filtered, so the comment's guarantee fails whenever a filter is active.",
-     "verdict": "rejected",
-     "reason": "The comment at src/components/TabSidebar.tsx:82-84 promises a paging guarantee: extend the rendered pages (`needed`/`effectiveVisible`) so a selected piece lying beyond the loaded pages is included. Every test of that guarantee passes, including four inputs the first checker did not try (exact page boundaries under the filter, extension clamped past the end, starred-duplicate interaction, filter round trip, and rapid typing interleaved with selection jumps). The claimed failure reduces to a filt",
+     "function": "TabCommandPalette",
+     "line": 79,
+     "promise": "Group heading shows `${group.length} ${name}`, implying the count of pieces in the group",
+     "input": "Search for a title that matches 2 of 100 songs",
+     "actual": "Heading still reads '100 songs' because the count is taken before cmdk filters; it also reads '1 songs'/'1 pieces' for singletons",
+     "verdict": "waiting",
+     "reason": "over the candidate limit",
      "tries": 0,
-     "commit": "b820f54fd812c8e609e1c05bcaf7d39f21d11e06"
+     "commit": "b527592741403bd36f461375b2aa206047487035"
     }
    ]
+  },
+  "src/components/TabSidebar.tsx": {
+   "hash": "1374c2cf1ecf69e47a960538b51dc324ee693f3d",
+   "reviews": 1,
+   "commit": "b527592741403bd36f461375b2aa206047487035",
+   "claims": []
   },
   "src/components/ToolButton.tsx": {
    "hash": "dae8629bd9b698adf1daed22742abcf5a4482e9d",
@@ -163,15 +191,15 @@
    "claims": []
   },
   "src/components/Toolbar.tsx": {
-   "hash": "fbf9857ff88029fc471ba5798b0fa808430780bb",
+   "hash": "fcd865c016b83c34f754de27b85b8ddd5ec40eeb",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/components/ToolbarMenu.tsx": {
-   "hash": "63ed7cf270e4f9c6bab215dc8b80fed581368171",
+   "hash": "e9f9361881c68f94a27eb30f8ced173622b953be",
    "reviews": 1,
-   "commit": "a6635cb728f86a7540098f0ec8489e64108c11d3",
+   "commit": "b527592741403bd36f461375b2aa206047487035",
    "claims": []
   },
   "src/components/TrackPicker.tsx": {
