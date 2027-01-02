@@ -40,7 +40,17 @@ export async function withStore<T>(
 ): Promise<T> {
   const db = await openDb()
   try {
-    return await request(run(db.transaction(store, mode).objectStore(store)))
+    const tx = db.transaction(store, mode)
+    const result = request(run(tx.objectStore(store)))
+    // A write succeeds before its commit, which can still abort (quota). A read
+    // has nothing to persist, so the data it already delivered stays usable.
+    // Stand-ins without transaction events never commit, so they are not awaited.
+    if (mode === 'readonly' || !('oncomplete' in tx)) return await result
+    const committed = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'))
+    })
+    return (await Promise.all([result, committed]))[0]
   } finally {
     db.close()
   }
