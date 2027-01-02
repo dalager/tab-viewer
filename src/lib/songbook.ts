@@ -236,14 +236,22 @@ function entriesFor(file: string): string[] {
 /** Parse a .sbk and point each packed song at a blob URL holding its bytes. */
 function openSbk(bytes: Uint8Array, bookUrl: URL): Songbook {
   const { manifest, root, read } = unpackSongbook(bytes)
-  const book = parseSongbook(manifest, bookUrl, new URL(root, `${ZIP_ORIGIN}/`))
+  const at = (folder: string) => new URL(folder, `${ZIP_ORIGIN}/`)
+  // The folder is a name, not a URL: escape '#', '?' and '%' so they stay in the path.
+  const book = parseSongbook(manifest, bookUrl, at(root.replace(/[#?%]/g, encodeURIComponent)))
+  // Books that resolved the folder as a URL (a "%41" read as "A") keep loading,
+  // so those names are looked up first.
+  const asUrl = parseSongbook(manifest, bookUrl, at(root))
+  const names = book.tabs.map((tab, i) => [
+    ...new Set([...entriesFor(asUrl.tabs[i]?.file ?? ''), ...entriesFor(tab.file)]),
+  ])
 
-  const wanted = new Set(book.tabs.flatMap((t) => entriesFor(t.file)))
+  const wanted = new Set(names.flat())
   const files = read(wanted)
 
   const blobUrls: string[] = []
-  for (const tab of book.tabs) {
-    const candidates = entriesFor(tab.file)
+  for (const [i, tab] of book.tabs.entries()) {
+    const candidates = names[i] ?? []
     if (candidates.length === 0) continue
     const entry = candidates.find((name) => files[name])
     if (!entry) throw new Error(`"${tab.title}": ${candidates[0]} is not in the songbook file`)
