@@ -125,10 +125,10 @@
      "promise": "The comment at line 51 says a failure is kept with the url of the book it was started for, so another book is not blamed.",
      "input": "Downloading book A fails. The user then loads book B, so the same mounted LoadedBook now shows B, and then loads A again.",
      "actual": "A's old 'Could not download' message reappears on A. downloadError is never cleared when the book changes and is only compared by url.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): A user has the Songbooks dialog open with a book whose Download failed or is still packing, and the active book changes while the dialog stays open (for example browser Back/Forward). The unkeyed `LoadedBook` keeps its `downloading` and `downloadError` state, so the new book's Download button shows 'Packing…' and is disabled, or the old error reappears when that book is active again. Loading a book from the picker closes the dialog and res",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     },
     {
      "function": "LoadedBook",
@@ -136,10 +136,10 @@
      "promise": "The 'downloading' state should mean the book on show is being packed.",
      "input": "Click Download on book A, then load book B while A is still packing. Loading is not blocked during a download.",
      "actual": "B's Download button shows 'Packing…' and stays disabled until A's pack finishes, because the state is not tied to a book.",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): A user has the Songbooks dialog open with a book whose Download failed or is still packing, and the active book changes while the dialog stays open (for example browser Back/Forward). The unkeyed `LoadedBook` keeps its `downloading` and `downloadError` state, so the new book's Download button shows 'Packing…' and is disabled, or the old error reappears when that book is active again. Loading a book from the picker closes the dialog and res",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     },
     {
      "function": "UrlForm",
@@ -147,10 +147,10 @@
      "promise": "onOpen resolves true once the book loaded, so the field can be cleared (comment at line 105)",
      "input": "Type URL A, press Load, and while it loads edit the field to URL B; then A's load succeeds",
      "actual": "setUrl('') runs after the await and wipes the newer text B, not the submitted A",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
+     "verdict": "held back",
+     "reason": "held back as minor (contrived trigger, negligible harm): A user submits URL A in the songbook form, then edits the field to URL B while A is still loading. When A loads, `submit` in `UrlForm` (SongbookDialog.tsx:115) calls `setUrl('')` without checking the field, so B is wiped. However, a successful load calls `onLoaded`, which closes the dialog (or replaces the empty-library picker). The user is being moved on to the new book, so the lost text is rarely seen and takes a few seconds to retype.",
      "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
+     "commit": "b8d35ec80fcbc3283592609fc0de1a4a3ca58e9a"
     }
    ]
   },
@@ -164,19 +164,7 @@
    "hash": "8509280bfd9a819ad1d815f0fda2f99427e74ad6",
    "reviews": 1,
    "commit": "b527592741403bd36f461375b2aa206047487035",
-   "claims": [
-    {
-     "function": "TabCommandPalette",
-     "line": 79,
-     "promise": "Group heading shows `${group.length} ${name}`, implying the count of pieces in the group",
-     "input": "Search for a title that matches 2 of 100 songs",
-     "actual": "Heading still reads '100 songs' because the count is taken before cmdk filters; it also reads '1 songs'/'1 pieces' for singletons",
-     "verdict": "waiting",
-     "reason": "over the candidate limit",
-     "tries": 0,
-     "commit": "b527592741403bd36f461375b2aa206047487035"
-    }
-   ]
+   "claims": []
   },
   "src/components/TabSidebar.tsx": {
    "hash": "1374c2cf1ecf69e47a960538b51dc324ee693f3d",
